@@ -40,9 +40,9 @@ export const site = {
     { label: 'YouTube', href: 'https://youtube.com/' },
   ],
   nav: [
-    { label: 'Projects', href: '#work' },
-    { label: 'About', href: '#about' },
-    { label: 'Contact', href: '#contact' },
+    { label: 'Projects', href: '/projects/' },
+    { label: 'About', href: '/#about' },
+    { label: 'Contact', href: '#contact' }, // the contact footer is on every page
   ],
   intro: {
     headline: 'Rachita',
@@ -82,4 +82,29 @@ export const scenes: Scene[] = [
     year: '2025',
     href: '#work',
   },
+];
+
+/**
+ * Every project, in the order the Projects page lists them. Placeholder entries for now:
+ * swap in real titles, years and categories, and point `media` at each project's loop folder in R2
+ * (or `video` at a single MP4). `slug` becomes the project page address: /projects/<slug>/.
+ */
+export type Project = {
+  slug: string;
+  title: string;
+  year: string;
+  category: string;
+  tags?: string[];
+  media?: string;
+  video?: string;
+  poster?: string;
+};
+
+export const projects: Project[] = [
+  { slug: 'project-one', title: 'Project one', year: '2025', category: 'Documentary', tags: ['Travel'], media: 'homepage/1' },
+  { slug: 'project-two', title: 'Project two', year: '2025', category: 'Short film', tags: ['Portrait'], media: 'homepage/2' },
+  { slug: 'project-three', title: 'Project three', year: '2024', category: 'Documentary', tags: ['City'], media: 'homepage/3' },
+  { slug: 'project-four', title: 'Project four', year: '2024', category: 'Brand film', media: 'homepage/1' },
+  { slug: 'project-five', title: 'Project five', year: '2023', category: 'Music video', media: 'homepage/2' },
+  { slug: 'project-six', title: 'Project six', year: '2023', category: 'Wedding film', media: 'homepage/3' },
 ];

@@ -490,3 +490,148 @@ ol {
     display: none;
   }
 }
+
+/* ---------- projects index ---------- */
+.pstage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #000;
+}
+.ploop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.ploop.on {
+  opacity: 1;
+}
+.pshade {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+}
+.plist {
+  position: relative;
+  z-index: 1;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 120px var(--gut) 120px;
+  min-height: 100svh;
+}
+.plist ol {
+  border-top: 1px solid var(--line);
+}
+.plist li a {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) minmax(0, 220px);
+  gap: 24px;
+  align-items: baseline;
+  padding: 14px 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+  transition: opacity 0.3s ease;
+}
+.py,
+.pc {
+  font-size: 14px;
+  color: var(--dim);
+}
+.pc {
+  text-align: right;
+}
+.pt {
+  font-size: clamp(30px, 5vw, 64px);
+  font-weight: 700;
+  font-stretch: 66%;
+  line-height: 1;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* while the pointer is over the list, only the hovered row stays bright */
+.plist ol.hovering li:not(.on) a {
+  opacity: 0.32;
+}
+.plist li.on .pt {
+  transform: translateX(10px);
+}
+.plist li.on .py,
+.plist li.on .pc {
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  .plist li a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 16px 0 14px;
+  }
+  .pt {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .py {
+    grid-row: 2;
+  }
+  .pc {
+    grid-row: 2;
+  }
+  .plist li:not(.on) a {
+    opacity: 0.45; /* on touch, the centred row is the bright one */
+  }
+}
+.plist + .contact,
+.pstub + .contact {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- placeholder project page ---------- */
+.pstub {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 120px var(--gut) 96px;
+}
+.pstub img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+  margin-bottom: 32px;
+}
+.pstub h1 {
+  font-size: clamp(44px, 7vw, 96px);
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 0.95;
+  margin-block: 10px 18px;
+}
+.pstub .meta {
+  justify-content: flex-start;
+}
+.pstub .note {
+  color: var(--dim);
+  margin-bottom: 28px;
+}
+.pstub > a {
+  display: inline-block;
+  padding: 10px 0;
+  font-weight: 600;
+}
+
+/* inner pages: the list scrolls under the header, so give it a ground */
+body:has(.plist) .top,
+body:has(.pstub) .top {
+  background: rgb(13 12 11 / 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+@media (hover: none) {
+  /* room to scroll the last rows up to the middle of the screen */
+  .plist {
+    padding-bottom: 50svh;
+  }
+}

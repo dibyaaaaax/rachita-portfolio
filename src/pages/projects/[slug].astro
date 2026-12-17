@@ -1,0 +1,26 @@
+---
+/** Placeholder project page until the full project pages (film, stills, credits) are built. */
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Contact from '../../components/Contact.astro';
+import { projects, site } from '../../config/site';
+import { loop } from '../../lib/media';
+
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
+}
+const { project } = Astro.props;
+const media = loop(project);
+---
+
+<Base title={`${project.title} | ${site.name}`}>
+  <Header />
+  <main class="pstub">
+    {media.poster && <img src={media.poster} alt="" width="1920" height="1080" />}
+    <p class="meta"><span>{project.category}</span><span>{project.year}</span></p>
+    <h1>{project.title}</h1>
+    <p class="note">The full project page is on its way.</p>
+    <a href="/projects/">Back to all projects</a>
+  </main>
+  <Contact />
+</Base>
