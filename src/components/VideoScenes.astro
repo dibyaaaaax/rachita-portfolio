@@ -50,11 +50,6 @@ const projects = items.filter((s) => s.kind === 'project');
             </p>
             <h2>{s.title}</h2>
             {s.client && <p class="client">{s.client}</p>}
-            {s.href && (
-              <a class="watch" href={s.href}>
-                Watch the film
-              </a>
-            )}
           </div>
         </section>
       )
