@@ -58,32 +58,21 @@ export const site = {
  * When a scene's middle passes the centre of the screen, its video fades in.
  */
 export const scenes: Scene[] = [
-  { kind: 'intro', media: 'placeholder-dusk', title: site.intro.headline },
+  { kind: 'intro', media: 'home-1', title: site.intro.headline },
   {
     kind: 'project',
-    media: 'placeholder-monsoon',
-    title: 'Monsoon Notes',
-    category: 'Short film',
+    media: 'home-2',
+    title: 'Film title',
+    category: 'Category',
     year: '2025',
-    client: 'Independent',
     href: '#work',
   },
   {
     kind: 'project',
-    media: 'placeholder-studio',
-    title: 'After Hours',
-    category: 'Music video',
+    media: 'home-5',
+    title: 'Second film title',
+    category: 'Category',
     year: '2025',
-    client: 'Artist name',
-    href: '#work',
-  },
-  {
-    kind: 'project',
-    media: 'placeholder-coast',
-    title: 'Salt and Light',
-    category: 'Brand film',
-    year: '2024',
-    client: 'Brand name',
     href: '#work',
   },
 ];
