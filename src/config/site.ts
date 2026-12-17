@@ -72,7 +72,7 @@ export const scenes: Scene[] = [
     title: 'Film title',
     category: 'Category',
     year: '2025',
-    href: '#work',
+    href: '/projects/',
   },
   {
     kind: 'project',
@@ -80,7 +80,7 @@ export const scenes: Scene[] = [
     title: 'Second film title',
     category: 'Category',
     year: '2025',
-    href: '#work',
+    href: '/projects/',
   },
 ];
 
