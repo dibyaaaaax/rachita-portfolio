@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import VideoScenes from '../components/VideoScenes.astro';
+import Work from '../components/Work.astro';
+import About from '../components/About.astro';
+import Contact from '../components/Contact.astro';
+import { scenes } from '../config/site';
+import { loop } from '../lib/media';
+---
+
+<Base preloadImage={loop(scenes[0].media).poster}>
+  <Header />
+  <main>
+    <VideoScenes />
+    <Work />
+    <About />
+  </main>
+  <Contact />
+</Base>

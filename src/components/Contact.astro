@@ -1,0 +1,16 @@
+---
+import { site } from '../config/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="contact band" id="contact">
+  <div class="wrap">
+    <h2 class="label">Contact</h2>
+    <p class="ask">Have a film in mind? Tell me about it.</p>
+    <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
+    <ul class="social">
+      {site.social.map((s) => <li><a href={s.href} rel="noopener">{s.label}</a></li>)}
+    </ul>
+    <p class="fine">© {year} {site.name}. {site.location}.</p>
+  </div>
+</footer>

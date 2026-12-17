@@ -1,0 +1,23 @@
+---
+import { site } from '../config/site';
+---
+
+<section class="about band" id="about">
+  <div class="wrap">
+    <h2 class="label">About</h2>
+    <p class="statement">{site.about.statement}</p>
+    <ul class="services" aria-label="Services">
+      {site.about.services.map((s) => <li>{s}</li>)}
+    </ul>
+    {
+      site.clients.length > 0 && (
+        <div class="clients">
+          <h3 class="label">Clients</h3>
+          <ul>
+            {site.clients.map((c) => <li>{c}</li>)}
+          </ul>
+        </div>
+      )
+    }
+  </div>
+</section>

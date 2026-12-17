@@ -1,0 +1,473 @@
+:root {
+  --bg: #0d0c0b;
+  --ink: #f3efe8;
+  --dim: rgb(243 239 232 / 0.62);
+  --line: rgb(243 239 232 / 0.16);
+  --rec: #ff3b2f; /* the camera's tally light: marks what is playing */
+  --gut: clamp(16px, 4vw, 48px);
+  --fade: 0.9s;
+  color-scheme: dark;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.55 Archivo, 'Helvetica Neue', Arial, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+}
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--rec);
+  outline-offset: 4px;
+}
+
+/* ---------- header ---------- */
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 18px var(--gut);
+  background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
+}
+.mark {
+  font-weight: 700;
+  font-stretch: 80%;
+  font-size: 22px;
+  text-decoration: none;
+  margin-inline-end: auto;
+}
+.top nav {
+  display: flex;
+  gap: clamp(16px, 3vw, 36px);
+}
+.top nav a {
+  text-decoration: none;
+  padding: 10px 0;
+  color: var(--dim);
+  transition: color 0.2s;
+}
+.top nav a:hover {
+  color: var(--ink);
+}
+.menu {
+  display: none;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 18px;
+  min-height: 44px;
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .menu {
+    display: block;
+    position: relative;
+    z-index: 2;
+  }
+  .top nav {
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--gut);
+    background: var(--bg);
+    gap: 8px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+  }
+  .top nav a {
+    color: var(--ink);
+    font-size: 44px;
+    font-weight: 700;
+    font-stretch: 70%;
+  }
+  .nav-open .top nav {
+    opacity: 1;
+    visibility: visible;
+  }
+  .nav-open {
+    overflow: hidden;
+  }
+}
+
+/* ---------- fixed video layer ---------- */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #000;
+}
+.loop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--fade) ease;
+}
+.loop.on {
+  opacity: 1;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.1) 55%, rgb(0 0 0 / 0.25)),
+    rgb(0 0 0 / 0.12);
+}
+
+/* ---------- scenes ---------- */
+.scenes {
+  position: relative;
+  z-index: 1;
+}
+.scene {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  align-items: end;
+  padding: 120px var(--gut) clamp(40px, 9vh, 96px);
+}
+.copy {
+  max-width: 1100px;
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.scene.active .copy {
+  opacity: 1;
+  transform: none;
+}
+.intro h1 {
+  font-size: clamp(88px, 24vw, 340px);
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+  margin-block: 8px 20px;
+}
+.role,
+.meta,
+.where,
+.client {
+  color: var(--dim);
+}
+.role {
+  font-size: 18px;
+}
+.line {
+  font-size: clamp(20px, 2.4vw, 30px);
+  line-height: 1.3;
+  max-width: 30ch;
+}
+.where {
+  margin-top: 14px;
+}
+.cue {
+  position: absolute;
+  right: var(--gut);
+  bottom: clamp(40px, 9vh, 96px);
+  font-size: 14px;
+  color: var(--dim);
+  text-decoration: none;
+  writing-mode: vertical-rl;
+  padding: 8px;
+}
+.intro {
+  position: relative;
+}
+.project h2 {
+  font-size: clamp(64px, 13vw, 200px);
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 0.86;
+  letter-spacing: -0.015em;
+  margin-block: 12px 14px;
+}
+.meta {
+  display: flex;
+  gap: 18px;
+  font-size: 16px;
+}
+.meta span + span::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-inline-end: 18px;
+  vertical-align: middle;
+}
+.watch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s;
+}
+.watch::before {
+  content: '';
+  border-left: 10px solid var(--rec);
+  border-block: 6px solid transparent;
+}
+.watch:hover {
+  transform: translateX(4px);
+}
+
+/* index of featured films, bottom right */
+.rail {
+  position: fixed;
+  right: var(--gut);
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  transition: opacity 0.4s;
+}
+.rail a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 14px;
+  color: var(--dim);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.rail a::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  transition: background 0.3s, border-color 0.3s;
+}
+.rail .on a {
+  color: var(--ink);
+}
+.rail .on a::after {
+  background: var(--rec);
+  border-color: var(--rec);
+}
+[data-scene='0'] .rail,
+.past-scenes .rail {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .rail {
+    display: none;
+  }
+}
+
+/* ---------- solid bands after the video ---------- */
+.band {
+  position: relative;
+  z-index: 2;
+  background: var(--bg);
+  padding: clamp(72px, 12vw, 160px) var(--gut);
+  border-top: 1px solid var(--line);
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.label {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--dim);
+  margin-bottom: 36px;
+}
+.work ul {
+  border-top: 1px solid var(--line);
+}
+.work li a {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 160px 60px;
+  gap: 28px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.work img {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: 4px;
+  filter: saturate(0.8);
+  transition: filter 0.3s;
+}
+.work li a:hover img {
+  filter: none;
+}
+.work .t {
+  font-size: clamp(30px, 4.4vw, 56px);
+  font-weight: 700;
+  font-stretch: 70%;
+  line-height: 1;
+}
+.work .c,
+.work .y {
+  color: var(--dim);
+}
+.work .y {
+  text-align: right;
+}
+.all {
+  display: inline-block;
+  margin-top: 28px;
+  padding: 10px 0;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .work li a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 16px;
+  }
+  .work img {
+    grid-column: 1 / -1;
+    margin-bottom: 10px;
+  }
+  .work .c {
+    grid-column: 1;
+  }
+  .work .y {
+    grid-row: 3;
+    grid-column: 2;
+  }
+}
+
+.statement {
+  font-size: clamp(26px, 3.6vw, 46px);
+  line-height: 1.18;
+  font-weight: 400;
+  max-width: 26ch;
+}
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 44px;
+}
+.services li {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 18px;
+}
+.clients {
+  margin-top: 64px;
+}
+.clients ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  font-size: 22px;
+}
+
+.contact .ask {
+  font-size: clamp(22px, 2.6vw, 30px);
+}
+.mail {
+  display: inline-block;
+  margin-top: 18px;
+  font-size: clamp(34px, 7.5vw, 104px);
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 1;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+  text-decoration-color: var(--rec);
+  overflow-wrap: anywhere;
+}
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 48px;
+}
+.social a {
+  display: inline-block;
+  padding: 10px 0;
+}
+.fine {
+  margin-top: 64px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* once the video is behind us, give the header its own ground */
+.top {
+  transition: background 0.3s;
+}
+.past-scenes .top {
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 700px) {
+  .cue {
+    display: none;
+  }
+}

@@ -1,0 +1,27 @@
+---
+import { scenes } from '../config/site';
+import { loop } from '../lib/media';
+
+const projects = scenes.filter((s) => s.kind === 'project').map((s) => ({ ...s, ...loop(s.media) }));
+---
+
+<section class="work band" id="work">
+  <div class="wrap">
+    <h2 class="label">Selected work</h2>
+    <ul>
+      {
+        projects.map((p) => (
+          <li>
+            <a href={p.href ?? '#'}>
+              <img src={p.posterWebp} alt="" loading="lazy" decoding="async" width="1920" height="1080" />
+              <span class="t">{p.title}</span>
+              <span class="c">{p.category}</span>
+              <span class="y">{p.year}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a class="all" href="#work">All projects</a>
+  </div>
+</section>

@@ -1,0 +1,64 @@
+# Rachita portfolio
+
+Astro site for Rachita's videography portfolio. This first cut is the landing page:
+full-screen muted video loops behind large titles, switching to the next film as each
+scene passes the middle of the screen, then selected work, about and contact.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:4321
+npm run build      # static site in dist/, ready for Cloudflare Pages
+```
+
+Node 22 or newer.
+
+## Swap in real content
+
+Everything the page says is in `src/config/site.ts`: name, intro line, about text,
+services, email, social links and the list of scroll scenes. Each scene names a
+**media folder**; the page loads these files from it:
+
+| File | What |
+|---|---|
+| `loop-1080.webm` / `loop-720.webm` | AV1 in WebM, no audio |
+| `loop-1080.mp4` / `loop-720.mp4` | H.264 with faststart, no audio (Safari, older browsers) |
+| `poster.jpg` / `poster.webp` | first frame, shown while loading and for reduced-motion or data-saver visitors |
+
+Phones and windows up to 900px wide get the 720p files.
+
+### Encode a loop
+
+Needs ffmpeg with libsvtav1 and libx264.
+
+```bash
+bash scripts/encode-loop.sh path/to/clip.mov monsoon-notes            # writes public/media/monsoon-notes/
+bash scripts/encode-loop.sh path/to/clip.mov monsoon-notes out/        # or anywhere else
+```
+
+Keep loops 8 to 15 seconds (`LOOP_SECONDS=12` by default).
+
+### Serve video from Cloudflare R2
+
+1. Upload each folder to the R2 bucket (same folder names).
+2. Connect the bucket to a custom domain such as `media.example.com`.
+3. Add a CORS rule allowing the site's domain (GET, HEAD).
+4. Set `PUBLIC_MEDIA_BASE_URL=https://media.example.com` in Cloudflare Pages
+   (Settings, Environment variables) and redeploy. Locally, put it in `.env`.
+
+Without that variable the site uses `public/media/` (the generated placeholders,
+remade with `npm run media:placeholders`). Delete `public/media/` once R2 is live.
+
+## How the scroll switch works
+
+`src/components/VideoScenes.astro`: one fixed `<video>` per scene stacked behind the
+page. An `IntersectionObserver` with `rootMargin: -50% 0px -50% 0px` marks the scene
+that covers the centre line of the screen as current; its video fades in and plays,
+the next scene's video is preloaded, and others are paused. Videos get their
+`<source>` tags only when they are current or next, so the rest cost nothing.
+Playback pauses when the scenes are scrolled away or the tab is hidden.
+
+## Next
+
+Projects grid and project pages, About page, Sanity CMS, contact form, deploy.

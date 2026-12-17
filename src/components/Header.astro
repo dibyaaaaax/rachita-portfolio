@@ -1,0 +1,26 @@
+---
+import { site } from '../config/site';
+---
+
+<header class="top">
+  <a class="mark" href="#top">{site.name}</a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main">
+    {site.nav.map((l) => <a href={l.href}>{l.label}</a>)}
+  </nav>
+</header>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('.top .menu');
+  const nav = document.getElementById('nav');
+  if (btn && nav) {
+    const set = (open: boolean) => {
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'Close' : 'Menu';
+      document.body.classList.toggle('nav-open', open);
+    };
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+    nav.addEventListener('click', (e) => (e.target as HTMLElement).closest('a') && set(false));
+    addEventListener('keydown', (e) => e.key === 'Escape' && set(false));
+  }
+</script>
