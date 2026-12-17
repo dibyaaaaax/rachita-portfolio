@@ -179,7 +179,34 @@ const projects = items.filter((s) => s.kind === 'project');
   }
   const update = measure;
 
-  addEventListener('scroll', measure, { passive: true });
+  /*
+   * Snap. When scrolling stops halfway through a transition, finish it: if the incoming video
+   * covers less than half the screen it slides back out, otherwise it completes and covers it.
+   */
+  type Scroller = { scrollTo: (y: number, o?: { duration?: number; easing?: (t: number) => number }) => void };
+  const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+  let idle = 0;
+  function snap() {
+    if (!stageVisible) return;
+    const vh = innerHeight;
+    for (let i = 1; i < scenes.length; i++) {
+      const t = target[i];
+      if (t <= 0.005 || t >= 0.995) continue;
+      const sceneTop = scenes[i].getBoundingClientRect().top + scrollY;
+      const y = t < 0.5 ? sceneTop - vh : sceneTop - vh / 2; // back out, or all the way in
+      const lenis = (window as Window & { lenis?: Scroller }).lenis;
+      if (lenis) lenis.scrollTo(y, { duration: 0.7, easing: easeOut });
+      else scrollTo({ top: y, behavior: 'smooth' });
+      return;
+    }
+  }
+  function onScroll() {
+    measure();
+    clearTimeout(idle);
+    idle = window.setTimeout(snap, 180); // ~180 ms after the last scroll movement
+  }
+
+  addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', measure);
 
   function activate(i: number) {

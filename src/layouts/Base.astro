@@ -38,7 +38,13 @@ const { title = `${site.name} | ${site.role}`, description = site.description, p
       import 'lenis/dist/lenis.css';
 
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        new Lenis({ autoRaf: true, lerp: 0.075, wheelMultiplier: 0.9, anchors: true });
+        // Shared so the landing page can snap scenes with the same easing.
+        (window as Window & { lenis?: Lenis }).lenis = new Lenis({
+          autoRaf: true,
+          lerp: 0.075,
+          wheelMultiplier: 0.9,
+          anchors: true,
+        });
       }
     </script>
   </body>
