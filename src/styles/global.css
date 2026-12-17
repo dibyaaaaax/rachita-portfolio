@@ -140,11 +140,11 @@ ol {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0;
-  transition: opacity var(--fade) ease;
+  will-change: clip-path, transform;
 }
-.loop.on {
-  opacity: 1;
+/* every loop after the first starts hidden below and is wiped in by the scroll script */
+.loop + .loop {
+  clip-path: inset(100% 0 0 0);
 }
 .shade {
   position: absolute;
