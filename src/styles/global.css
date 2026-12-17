@@ -427,7 +427,14 @@ ol {
   }
 }
 
-/* ---------- projects index ---------- */
+/* ---------- projects list ---------- */
+.pwrap {
+  /* clip-path keeps the fixed video layer inside this section */
+  position: relative;
+  z-index: 2;
+  clip-path: inset(0);
+  background: #000;
+}
 .pstage {
   position: fixed;
   inset: 0;
@@ -518,7 +525,7 @@ ol {
     opacity: 0.45; /* on touch, the centred row is the bright one */
   }
 }
-.plist + .contact,
+main:has(.pwrap) + .contact,
 .pstub + .contact {
   position: relative;
   z-index: 2;
@@ -559,7 +566,7 @@ ol {
 }
 
 /* inner pages: the list scrolls under the header, so give it a ground */
-body:has(.plist) .top,
+body:has(main > .pwrap:first-child) .top,
 body:has(.pstub) .top {
   background: rgb(13 12 11 / 0.72);
   backdrop-filter: blur(12px);

@@ -1,0 +1,116 @@
+---
+/**
+ * Projects list: a ruled list of every project over a full-screen video. The hovered (or, on
+ * touch screens, centred) project's loop plays behind the list. Used on /projects/ and as the
+ * section after the landing video scenes. The section clips its fixed video layer, so the
+ * videos only show while the section is on screen.
+ */
+import { projects } from '../config/site';
+import { loop } from '../lib/media';
+
+interface Props {
+  /** h1 on the Projects page, h2 inside the home page */
+  heading?: 'h1' | 'h2';
+  id?: string;
+}
+const { heading = 'h2', id } = Astro.props;
+const Heading = heading;
+const items = projects.map((p) => ({ ...p, ...loop(p) }));
+---
+
+<section class="pwrap" id={id} data-projects>
+  <div class="pstage" aria-hidden="true">
+    {
+      items.map((p, i) => (
+        <video
+          class:list={['ploop', { on: i === 0 }]}
+          muted
+          loop
+          playsinline
+          disablepictureinpicture
+          preload="none"
+          poster={undefined}
+          data-poster={p.poster}
+          data-sources={JSON.stringify(p.sources)}
+        />
+      ))
+    }
+    <div class="pshade"></div>
+  </div>
+
+  <div class="plist">
+    <Heading class="label">Projects</Heading>
+    <ol>
+      {
+        items.map((p, i) => (
+          <li data-row={i}>
+            <a href={`/projects/${p.slug}/`}>
+              <span class="py">{p.year}</span>
+              <span class="pt">{p.title}</span>
+              <span class="pc">{[p.category, ...(p.tags ?? [])].join(', ')}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { prepare, setPlaying } from '../scripts/loop-video';
+
+  const section = document.querySelector<HTMLElement>('[data-projects]')!;
+  const videos = [...section.querySelectorAll<HTMLVideoElement>('.ploop')];
+  const rows = [...section.querySelectorAll<HTMLElement>('[data-row]')];
+  const list = section.querySelector<HTMLElement>('.plist ol')!;
+  let shown = -1;
+  let inView = false;
+
+  function show(i: number) {
+    if (i === shown || !videos[i]) return;
+    shown = i;
+    prepare(videos[i]);
+    videos.forEach((v, j) => {
+      v.classList.toggle('on', j === i);
+      if (j === i) setPlaying(v, inView);
+      else setTimeout(() => j !== shown && setPlaying(v, false), 500); // after the crossfade
+    });
+    rows.forEach((r, j) => r.classList.toggle('on', j === i));
+  }
+
+  // Mouse: the hovered row's film plays; the others dim while the pointer is over the list.
+  rows.forEach((r, i) => {
+    r.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      show(i);
+      setTimeout(() => prepare(videos[i + 1]), 300); // warm up the next row so moving down is instant
+    });
+    r.addEventListener('focusin', () => show(i));
+  });
+  list.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && list.classList.add('hovering'));
+  list.addEventListener('pointerleave', () => list.classList.remove('hovering'));
+
+  // Touch screens (no hover): the row crossing the middle of the screen drives the background.
+  if (!matchMedia('(hover: hover)').matches) {
+    const centre = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) show(Number((e.target as HTMLElement).dataset.row));
+      },
+      { rootMargin: '-50% 0px -50% 0px' }
+    );
+    rows.forEach((r) => centre.observe(r));
+  }
+
+  // Only load and play while the section is on (or about to come on) screen.
+  const near = new IntersectionObserver(
+    ([e]) => {
+      inView = e.isIntersecting;
+      if (shown < 0) {
+        if (inView) show(0);
+      } else setPlaying(videos[shown], inView);
+    },
+    { rootMargin: '50% 0px 50% 0px' }
+  );
+  near.observe(section);
+  document.addEventListener('visibilitychange', () => videos[shown] && setPlaying(videos[shown], inView && !document.hidden));
+</script>
