@@ -38,10 +38,8 @@ const projects = items.filter((s) => s.kind === 'project');
           <div class="copy">
             <p class="role">{site.role}</p>
             <h1>{s.title}</h1>
-            <p class="line">{site.intro.line}</p>
             <p class="where">{site.location}</p>
           </div>
-          <a class="cue" href="#scene-1">Scroll for selected work</a>
         </section>
       ) : (
         <section class="scene project" data-scene={i} id={`scene-${i}`}>
