@@ -17,9 +17,10 @@ SRC="${1:?source video}"
 NAME="${2:?folder name}"
 OUT="${3:-public/media}/$NAME"
 SECONDS_MAX="${LOOP_SECONDS:-12}"
+START="${LOOP_START:-0}"  # where the loop starts in the source, e.g. 00:01:12
 mkdir -p "$OUT"
 
-common=(-hide_banner -loglevel error -y -i "$SRC" -t "$SECONDS_MAX" -an -r 25)
+common=(-hide_banner -loglevel error -y -ss "$START" -i "$SRC" -t "$SECONDS_MAX" -an -r 25)
 
 for h in 1080 720; do
   scale="scale=-2:${h}:flags=lanczos,format=yuv420p"
@@ -32,7 +33,7 @@ for h in 1080 720; do
     "$OUT/loop-$h.mp4"
 done
 
-ffmpeg -hide_banner -loglevel error -y -i "$SRC" -frames:v 1 -vf "scale=1920:-2:flags=lanczos" -q:v 3 "$OUT/poster.jpg"
+ffmpeg -hide_banner -loglevel error -y -ss "$START" -i "$SRC" -frames:v 1 -vf "scale=1920:-2:flags=lanczos" -q:v 3 "$OUT/poster.jpg"
 ffmpeg -hide_banner -loglevel error -y -i "$OUT/poster.jpg" -c:v libwebp -quality 78 "$OUT/poster.webp"
 
 ls -lh "$OUT"

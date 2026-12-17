@@ -37,7 +37,15 @@ bash scripts/encode-loop.sh path/to/clip.mov monsoon-notes            # writes p
 bash scripts/encode-loop.sh path/to/clip.mov monsoon-notes out/        # or anywhere else
 ```
 
-Keep loops 8 to 15 seconds (`LOOP_SECONDS=12` by default).
+Keep loops 8 to 15 seconds (`LOOP_SECONDS=12` by default, `LOOP_START=00:01:12` to start later in the clip).
+
+On Windows (PowerShell), install ffmpeg with `winget install Gyan.FFmpeg`, then:
+
+```powershell
+.\scripts\encode-loop.ps1 -Source "D:\Footage\monsoon.mov" -Name monsoon-notes -Start 00:01:12 -Seconds 10
+```
+
+It writes `media-out\monsoon-notes\`, ready to upload.
 
 ### Serve video from Cloudflare R2
 
