@@ -117,7 +117,7 @@ const projects = items.filter((s) => s.kind === 'project');
    */
   const target: number[] = [...reveal];
   const speed: number[] = videos.map(() => 0);
-  const STIFFNESS = 140; // higher = snappier
+  const STIFFNESS = 260; // higher = snappier
   const DAMPING = 2 * Math.sqrt(STIFFNESS) * 0.5; // 0.5 of critical: a soft bounce; 1 = no bounce
   const springy = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let running = false;
@@ -183,7 +183,10 @@ const projects = items.filter((s) => s.kind === 'project');
    * Snap. When scrolling stops halfway through a transition, finish it: if the incoming video
    * covers less than half the screen it slides back out, otherwise it completes and covers it.
    */
-  type Scroller = { scrollTo: (y: number, o?: { duration?: number; easing?: (t: number) => number }) => void };
+  type Scroller = {
+    velocity: number;
+    scrollTo: (y: number, o?: { duration?: number; easing?: (t: number) => number }) => void;
+  };
   const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
   let idle = 0;
   function snap() {
@@ -195,15 +198,22 @@ const projects = items.filter((s) => s.kind === 'project');
       const sceneTop = scenes[i].getBoundingClientRect().top + scrollY;
       const y = t < 0.5 ? sceneTop - vh : sceneTop - vh / 2; // back out, or all the way in
       const lenis = (window as Window & { lenis?: Scroller }).lenis;
-      if (lenis) lenis.scrollTo(y, { duration: 0.7, easing: easeOut });
+      if (lenis) lenis.scrollTo(y, { duration: 0.3, easing: easeOut });
       else scrollTo({ top: y, behavior: 'smooth' });
       return;
     }
   }
+  // Don't wait for the smooth-scroll glide to crawl to a halt: once the visitor's hand is off
+  // the wheel and the glide has slowed right down, snap straight away.
+  let lastInput = 0;
+  for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, () => (lastInput = performance.now()), { passive: true });
   function onScroll() {
     measure();
     clearTimeout(idle);
-    idle = window.setTimeout(snap, 180); // ~180 ms after the last scroll movement
+    const lenis = (window as Window & { lenis?: Scroller }).lenis;
+    const handsOff = performance.now() - lastInput > 120;
+    const slow = lenis ? Math.abs(lenis.velocity) < 2 : false;
+    idle = window.setTimeout(snap, handsOff && slow ? 30 : 180);
   }
 
   addEventListener('scroll', onScroll, { passive: true });
