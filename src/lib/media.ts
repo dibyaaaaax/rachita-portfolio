@@ -1,6 +1,6 @@
 /**
  * Builds the URLs for one scene's video.
- * Base URL comes from PUBLIC_MEDIA_BASE_URL (the R2 address), else the local /media placeholders.
+ * Base URL: PUBLIC_MEDIA_BASE_URL if set (e.g. in .env or Cloudflare Pages), else MEDIA_BASE_URL in src/config/site.ts.
  *
  * Two ways to give a scene its video (see src/config/site.ts):
  *  - `media: 'folder'`   a folder made by scripts/encode-loop: AV1 + MP4 at 1080p/720p, plus posters
@@ -9,7 +9,9 @@
  */
 import type { Scene } from '../config/site';
 
-const base = (import.meta.env.PUBLIC_MEDIA_BASE_URL || `${import.meta.env.BASE_URL}media`).replace(/\/$/, '');
+import { MEDIA_BASE_URL } from '../config/site';
+
+const base = (import.meta.env.PUBLIC_MEDIA_BASE_URL || MEDIA_BASE_URL).replace(/\/$/, '');
 
 export type LoopSource = { src: string; type: string; media?: string };
 

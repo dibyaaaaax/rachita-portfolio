@@ -69,8 +69,10 @@ It writes `media-out\monsoon-notes\`, ready to upload.
 4. Set `PUBLIC_MEDIA_BASE_URL=https://media.example.com` in Cloudflare Pages
    (Settings, Environment variables) and redeploy. Locally, put it in `.env`.
 
-Without that variable the site uses `public/media/` (the generated placeholders,
-remade with `npm run media:placeholders`). Delete `public/media/` once R2 is live.
+The bucket address is set in `MEDIA_BASE_URL` in `src/config/site.ts`
+(currently the r2.dev test address); `PUBLIC_MEDIA_BASE_URL` overrides it.
+Media folder names in the config are paths inside the bucket, e.g. `homepage/1`.
+`npm run media:placeholders` can still generate test loops into `public/media/`.
 
 ## How the scroll switch works
 

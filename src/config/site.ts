@@ -4,6 +4,13 @@
  * Later this file is replaced by data from Sanity (Home, Project and About documents).
  */
 
+/**
+ * Where videos and posters are served from: the R2 bucket's public address, no trailing slash.
+ * Swap for https://media.<domain> once the custom domain is connected.
+ * PUBLIC_MEDIA_BASE_URL (in .env or Cloudflare Pages settings) overrides it.
+ */
+export const MEDIA_BASE_URL = 'https://pub-6bd2a9ce93714ce2a9fcc298707a6761.r2.dev';
+
 export type Scene = {
   /** Folder in the media bucket made by scripts/encode-loop (loop-1080/720 .webm/.mp4 + poster.jpg/.webp) */
   media?: string;
@@ -58,10 +65,10 @@ export const site = {
  * When a scene's middle passes the centre of the screen, its video fades in.
  */
 export const scenes: Scene[] = [
-  { kind: 'intro', media: 'home-1', title: site.intro.headline },
+  { kind: 'intro', media: 'homepage/1', title: site.intro.headline },
   {
     kind: 'project',
-    media: 'home-2',
+    media: 'homepage/2',
     title: 'Film title',
     category: 'Category',
     year: '2025',
@@ -69,7 +76,7 @@ export const scenes: Scene[] = [
   },
   {
     kind: 'project',
-    media: 'home-5',
+    media: 'homepage/3',
     title: 'Second film title',
     category: 'Category',
     year: '2025',
