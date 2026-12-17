@@ -134,21 +134,17 @@ const projects = items.filter((s) => s.kind === 'project');
       if (visible) prepare(i + 1); // and keep the next one warm
       setPlaying(v, visible && !covered);
     });
+    // Text follows the video: it switches the moment a scene's video fully covers the last one,
+    // i.e. when that scene's top edge passes the middle of the screen.
+    let active = 0;
+    for (let i = 1; i < reveal.length; i++) if (reveal[i] >= 1) active = i;
+    activate(active);
   }
 
-  let queued = false;
-  const onScroll = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      update();
-    });
-  };
-  addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', onScroll);
+  // Runs straight from the scroll event (a few cheap measurements) so text and video never lag.
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
 
-  // Text and the film index follow the scene that covers the centre line of the screen.
   function activate(i: number) {
     if (i === current) return;
     current = i;
@@ -156,14 +152,6 @@ const projects = items.filter((s) => s.kind === 'project');
     rail.forEach((r) => r.classList.toggle('on', Number(r.dataset.rail) === i));
     document.documentElement.dataset.scene = String(i);
   }
-  const sceneObserver = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) if (e.isIntersecting) activate(Number((e.target as HTMLElement).dataset.scene));
-    },
-    { rootMargin: '-50% 0px -50% 0px', threshold: 0 }
-  );
-  scenes.forEach((s) => sceneObserver.observe(s));
-
   // Pause everything once the scenes are scrolled away, resume on return.
   const stageObserver = new IntersectionObserver(([e]) => {
     stageVisible = e.isIntersecting;
@@ -173,6 +161,5 @@ const projects = items.filter((s) => s.kind === 'project');
   stageObserver.observe(document.querySelector('.scenes')!);
   document.addEventListener('visibilitychange', update);
 
-  activate(0);
   update();
 </script>
