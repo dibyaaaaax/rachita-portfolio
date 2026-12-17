@@ -31,5 +31,15 @@ const { title = `${site.name} | ${site.role}`, description = site.description, p
   </head>
   <body>
     <slot />
+    <script>
+      // Smooth, inertial scrolling: the page glides on for a moment after the wheel stops.
+      // Touch screens keep their native momentum. Skipped for reduced-motion visitors.
+      import Lenis from 'lenis';
+      import 'lenis/dist/lenis.css';
+
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        new Lenis({ autoRaf: true, lerp: 0.075, wheelMultiplier: 0.9, anchors: true });
+      }
+    </script>
   </body>
 </html>

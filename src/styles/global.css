@@ -15,7 +15,7 @@
   min-width: 0;
 }
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: smooth; /* Lenis turns this off while it drives the scroll */
   scroll-padding-top: 72px;
 }
 body {
