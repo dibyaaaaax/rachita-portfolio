@@ -83,6 +83,13 @@ the next scene's video is preloaded, and others are paused. Videos get their
 `<source>` tags only when they are current or next, so the rest cost nothing.
 Playback pauses when the scenes are scrolled away or the tab is hidden.
 
+## Deploy (Cloudflare Workers)
+
+`wrangler.jsonc` serves `dist/` as static assets. In the Cloudflare dashboard:
+Compute > Workers & Pages > Create application > Import a repository, pick this repo, set
+build command `npm run build`, deploy command `npx wrangler deploy`, then Save and Deploy.
+Every push to `main` redeploys. Node version comes from `.node-version`.
+
 ## Next
 
 Projects grid and project pages, About page, Sanity CMS, contact form, deploy.

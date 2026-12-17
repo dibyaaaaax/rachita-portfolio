@@ -1,0 +1,9 @@
+// Cloudflare Workers config: serves the built static site from dist/.
+// Workers Builds runs `npm run build`, then `npx wrangler deploy`.
+{
+  "name": "rachita-portfolio",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist"
+  }
+}
