@@ -5,8 +5,12 @@
  */
 
 export type Scene = {
-  /** Folder name inside the media bucket, holding loop-1080/720 .webm/.mp4 and poster.jpg/.webp */
-  media: string;
+  /** Folder in the media bucket made by scripts/encode-loop (loop-1080/720 .webm/.mp4 + poster.jpg/.webp) */
+  media?: string;
+  /** Or: one MP4 file in the bucket (or a full https:// URL), used as-is */
+  video?: string;
+  /** Optional still shown while the video loads (file in the bucket or full URL) */
+  poster?: string;
   kind: 'intro' | 'project';
   title: string;
   category?: string;
@@ -47,7 +51,10 @@ export const site = {
 };
 
 /**
- * The scroll scenes, in order. The first is the intro; each one after is a featured project.
+ * The scroll scenes, in order. Give each one either `media` (an encoded folder) or `video` (one MP4), e.g.
+ *   { kind: 'intro', video: 'intro.mp4', title: site.intro.headline },
+ *   { kind: 'project', video: 'monsoon.mp4', poster: 'monsoon.jpg', title: 'Monsoon Notes', ... },
+ * The first is the intro; each one after is a featured project.
  * When a scene's middle passes the centre of the screen, its video fades in.
  */
 export const scenes: Scene[] = [

@@ -28,6 +28,20 @@ services, email, social links and the list of scroll scenes. Each scene names a
 
 Phones and windows up to 900px wide get the 720p files.
 
+### Quick option: one MP4 per scene
+
+Upload your MP4s to the bucket as they are and give each scene `video` (and optionally `poster`)
+instead of `media`:
+
+```ts
+{ kind: 'intro', video: 'intro.mp4', title: site.intro.headline },
+{ kind: 'project', video: 'monsoon.mp4', poster: 'monsoon.jpg', title: 'Monsoon Notes', category: 'Short film', year: '2025' },
+```
+
+Values are file names in the bucket (under `PUBLIC_MEDIA_BASE_URL`) or full `https://` URLs.
+Every screen then gets that one file, so keep them small (under 10 MB). Moving a scene to an
+encoded `media` folder later gives phones lighter 720p files and AV1.
+
 ### Encode a loop
 
 Needs ffmpeg with libsvtav1 and libx264.

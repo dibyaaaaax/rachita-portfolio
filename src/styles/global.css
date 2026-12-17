@@ -340,7 +340,8 @@ ol {
   border-bottom: 1px solid var(--line);
   text-decoration: none;
 }
-.work img {
+.work img,
+.work video {
   aspect-ratio: 16 / 9;
   width: 100%;
   height: auto;
@@ -349,7 +350,8 @@ ol {
   filter: saturate(0.8);
   transition: filter 0.3s;
 }
-.work li a:hover img {
+.work li a:hover img,
+.work li a:hover video {
   filter: none;
 }
 .work .t {
@@ -376,7 +378,8 @@ ol {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px 16px;
   }
-  .work img {
+  .work img,
+  .work video {
     grid-column: 1 / -1;
     margin-bottom: 10px;
   }

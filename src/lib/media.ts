@@ -1,7 +1,14 @@
 /**
- * Builds the URLs for one hero loop from its folder name.
- * Base URL comes from PUBLIC_MEDIA_BASE_URL (the R2 custom domain), else the local /media placeholders.
+ * Builds the URLs for one scene's video.
+ * Base URL comes from PUBLIC_MEDIA_BASE_URL (the R2 address), else the local /media placeholders.
+ *
+ * Two ways to give a scene its video (see src/config/site.ts):
+ *  - `media: 'folder'`   a folder made by scripts/encode-loop: AV1 + MP4 at 1080p/720p, plus posters
+ *  - `video: 'file.mp4'` one MP4 file as-is (optionally with `poster: 'file.jpg'`)
+ * A `video` or `poster` value can be a file name in the bucket or a full https:// URL.
  */
+import type { Scene } from '../config/site';
+
 const base = (import.meta.env.PUBLIC_MEDIA_BASE_URL || `${import.meta.env.BASE_URL}media`).replace(/\/$/, '');
 
 export type LoopSource = { src: string; type: string; media?: string };
@@ -9,8 +16,20 @@ export type LoopSource = { src: string; type: string; media?: string };
 /** Phones and narrow windows get the 720p files. */
 export const SMALL_SCREEN = '(max-width: 900px)';
 
-export function loop(folder: string) {
-  const dir = `${base}/${folder}`;
+const url = (path: string) => (/^https?:\/\//.test(path) ? path : `${base}/${path.replace(/^\//, '')}`);
+
+export function loop(scene: Pick<Scene, 'media' | 'video' | 'poster'>) {
+  if (scene.video) {
+    const poster = scene.poster ? url(scene.poster) : undefined;
+    return {
+      poster,
+      posterWebp: poster,
+      sources: [{ src: url(scene.video), type: 'video/mp4' }] as LoopSource[],
+    };
+  }
+  if (!scene.media) throw new Error('Each scene needs either `media` (a folder) or `video` (an MP4 file).');
+
+  const dir = url(scene.media);
   const av1 = 'video/webm; codecs="av01.0.08M.08"';
   const h264 = 'video/mp4; codecs="avc1.640028"';
   // Order matters: the browser takes the first source whose media query matches and type it can play.
@@ -21,8 +40,8 @@ export function loop(folder: string) {
     { src: `${dir}/loop-1080.mp4`, type: h264 },
   ];
   return {
-    poster: `${dir}/poster.jpg`,
-    posterWebp: `${dir}/poster.webp`,
+    poster: scene.poster ? url(scene.poster) : `${dir}/poster.jpg`,
+    posterWebp: scene.poster ? url(scene.poster) : `${dir}/poster.webp`,
     sources,
   };
 }
