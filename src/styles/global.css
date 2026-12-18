@@ -278,53 +278,6 @@ ol {
   transform: scale(1.04);
 }
 
-/* index of featured films, bottom right */
-.rail {
-  position: fixed;
-  right: var(--gut);
-  top: 50%;
-  translate: 0 -50%;
-  z-index: 5;
-  display: grid;
-  gap: 4px;
-  text-align: right;
-  transition: opacity 0.4s;
-}
-.rail a {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 0;
-  font-size: 14px;
-  color: var(--dim);
-  text-decoration: none;
-  transition: color 0.3s;
-}
-.rail a::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-  transition: background 0.3s, border-color 0.3s;
-}
-.rail .on a {
-  color: var(--ink);
-}
-.rail .on a::after {
-  background: var(--rec);
-  border-color: var(--rec);
-}
-.past-scenes .rail {
-  opacity: 0;
-  pointer-events: none;
-}
-@media (max-width: 900px) {
-  .rail {
-    display: none;
-  }
-}
-
 /* ---------- solid bands after the video ---------- */
 .band {
   position: relative;
@@ -653,8 +606,7 @@ body:has(.aboutpage) .top {
   opacity: 1;
 }
 /* the scene text and film index step aside */
-[data-view='list'] .copy,
-[data-view='list'] .rail {
+[data-view='list'] .copy {
   opacity: 0 !important;
   visibility: hidden !important;
 }

@@ -65,16 +65,6 @@ const items = resolvedScenes().map((s) => ({ ...s, ...loop(s) }));
       )
     )
   }
-
-  <ol class="rail" aria-label="Films">
-    {
-      items.map((p, i) => (
-        <li data-rail={i}>
-          <a href={`#scene-${i}`}>{p.title}</a>
-        </li>
-      ))
-    }
-  </ol>
 </div>
 
 <script>
@@ -87,7 +77,6 @@ const items = resolvedScenes().map((s) => ({ ...s, ...loop(s) }));
   const stage = document.querySelector<HTMLElement>('[data-stage]')!;
   const videos = [...stage.querySelectorAll<HTMLVideoElement>('video')];
   const scenes = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
-  const rail = [...document.querySelectorAll<HTMLElement>('[data-rail]')];
   const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   // Reduced-motion and data-saver visitors get the still posters only (the wipe still follows the scroll).
   const stillsOnly = matchMedia('(prefers-reduced-motion: reduce)').matches || !!conn?.saveData;
@@ -233,7 +222,6 @@ const items = resolvedScenes().map((s) => ({ ...s, ...loop(s) }));
     if (i === current) return;
     current = i;
     scenes.forEach((s, j) => s.classList.toggle('active', j === i));
-    rail.forEach((r) => r.classList.toggle('on', Number(r.dataset.rail) === i));
     document.documentElement.dataset.scene = String(i);
   }
   // Pause everything once the scenes are scrolled away, resume on return.
