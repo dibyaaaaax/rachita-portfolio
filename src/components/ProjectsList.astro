@@ -43,7 +43,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     <ol>
       {
         items.map((p, i) => (
-          <li data-row={i}>
+          <li data-row={i} class:list={[{ on: i === 0 }]}>
             <a href={`/projects/${p.slug}/`}>
               <span class="py">{p.year}</span>
               <span class="pt">{p.title}</span>
@@ -62,8 +62,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
   const section = document.querySelector<HTMLElement>('[data-projects]')!;
   const videos = [...section.querySelectorAll<HTMLVideoElement>('.ploop')];
   const rows = [...section.querySelectorAll<HTMLElement>('[data-row]')];
-  const list = section.querySelector<HTMLElement>('.plist ol')!;
-  let shown = -1;
+    let shown = -1;
   let inView = false;
 
   function show(i: number) {
@@ -78,7 +77,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     rows.forEach((r, j) => r.classList.toggle('on', j === i));
   }
 
-  // Mouse: the hovered row's film plays; the others dim while the pointer is over the list.
+  // Mouse: the hovered row's film plays and stays highlighted; the first row is highlighted on arrival.
   rows.forEach((r, i) => {
     r.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse') return;
@@ -87,13 +86,15 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     });
     r.addEventListener('focusin', () => show(i));
   });
-  list.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && list.classList.add('hovering'));
-  list.addEventListener('pointerleave', () => list.classList.remove('hovering'));
 
   // Touch screens (no hover): the row crossing the middle of the screen drives the background.
   if (!matchMedia('(hover: hover)').matches) {
+    let scrolled = false;
+    addEventListener('scroll', () => (scrolled = true), { once: true, passive: true });
     const centre = new IntersectionObserver(
       (entries) => {
+        // keep the first row highlighted on arrival, until the visitor scrolls
+        if (!scrolled) return;
         for (const e of entries) if (e.isIntersecting) show(Number((e.target as HTMLElement).dataset.row));
       },
       { rootMargin: '-50% 0px -50% 0px' }

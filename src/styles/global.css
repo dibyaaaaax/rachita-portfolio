@@ -446,9 +446,9 @@ ol {
   line-height: 1;
   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-/* while the pointer is over the list, only the hovered row stays bright */
-.plist ol.hovering li:not(.on) a {
-  opacity: 0.32;
+/* greyed out: every row but the highlighted one (the first, until another is hovered) */
+.plist li:not(.on) a {
+  opacity: 0.3;
 }
 .plist li.on .pt {
   transform: translateX(10px);
@@ -472,9 +472,6 @@ ol {
   }
   .pc {
     grid-row: 2;
-  }
-  .plist li:not(.on) a {
-    opacity: 0.45; /* on touch, the centred row is the bright one */
   }
 }
 main:has(.pwrap) + .contact,
