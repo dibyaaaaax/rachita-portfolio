@@ -54,11 +54,11 @@ const items = resolvedScenes().map((s) => ({ ...s, ...loop(s) }));
           data-project={s.project}
         >
           <div class="copy">
+            <h2>{s.title}</h2>
             <p class="meta">
               <span>{s.category}</span>
               <span>{s.year}</span>
             </p>
-            <h2>{s.title}</h2>
             {s.client && <p class="client">{s.client}</p>}
           </div>
         </section>
