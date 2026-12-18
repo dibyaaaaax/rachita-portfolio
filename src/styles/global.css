@@ -589,3 +589,79 @@ body:has(.aboutpage) .top {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
+
+/* ---------- home: projects view (state "list") ---------- */
+.hstage {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.hloop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.hloop.on {
+  opacity: 1;
+}
+.hview {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-items: center;
+  background: rgb(0 0 0 / 0.38);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0.45s;
+}
+[data-view='list'] .hview {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.45s ease;
+}
+.hview .plist {
+  width: 100%;
+  min-height: 0;
+  padding-block: 96px 64px;
+}
+/* greyed out: every row but the highlighted one */
+.hview li a {
+  opacity: 0.3;
+}
+.hview li.on a {
+  opacity: 1;
+}
+/* rows rise in one after another */
+.hview li {
+  translate: 0 18px;
+  opacity: 0;
+  transition:
+    translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 45ms),
+    opacity 0.5s ease calc(var(--i) * 45ms);
+}
+[data-view='list'] .hview li {
+  translate: none;
+  opacity: 1;
+}
+/* the scene text and film index step aside */
+[data-view='list'] .copy,
+[data-view='list'] .rail {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+[data-view='list'] .top nav a[href='/projects/'] {
+  color: var(--ink);
+}
+.scene[data-href] {
+  cursor: pointer;
+}

@@ -19,7 +19,12 @@ export type Scene = {
   /** Optional still shown while the video loads (file in the bucket or full URL) */
   poster?: string;
   kind: 'intro' | 'project';
-  title: string;
+  /**
+   * Slug of the project this scene shows (from `projects` below). The scene takes its video, title,
+   * category and year from it unless set here, and clicking the video opens that project's page.
+   */
+  project?: string;
+  title?: string;
   category?: string;
   year?: string;
   client?: string;
@@ -65,23 +70,10 @@ export const site = {
  * When a scene's middle passes the centre of the screen, its video fades in.
  */
 export const scenes: Scene[] = [
-  { kind: 'intro', media: 'homepage/1', title: site.intro.headline },
-  {
-    kind: 'project',
-    media: 'homepage/2',
-    title: 'Film title',
-    category: 'Category',
-    year: '2025',
-    href: '/projects/',
-  },
-  {
-    kind: 'project',
-    media: 'homepage/3',
-    title: 'Second film title',
-    category: 'Category',
-    year: '2025',
-    href: '/projects/',
-  },
+  // The intro shows Rachita's name over project one's loop.
+  { kind: 'intro', project: 'project-one', title: site.intro.headline },
+  { kind: 'project', project: 'project-two' },
+  { kind: 'project', project: 'project-three' },
 ];
 
 /**
@@ -108,3 +100,20 @@ export const projects: Project[] = [
   { slug: 'project-five', title: 'Project five', year: '2023', category: 'Music video', media: 'homepage/2' },
   { slug: 'project-six', title: 'Project six', year: '2023', category: 'Wedding film', media: 'homepage/3' },
 ];
+
+/** The landing scenes with their project's video, text and page link filled in. */
+export function resolvedScenes() {
+  return scenes.map((s) => {
+    const p = projects.find((x) => x.slug === s.project);
+    return {
+      ...s,
+      title: s.title ?? p?.title ?? '',
+      category: s.category ?? p?.category,
+      year: s.year ?? p?.year,
+      media: s.media ?? p?.media,
+      video: s.video ?? p?.video,
+      poster: s.poster ?? p?.poster,
+      href: s.href ?? (p ? `/projects/${p.slug}/` : undefined),
+    };
+  });
+}

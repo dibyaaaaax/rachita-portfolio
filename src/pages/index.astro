@@ -2,14 +2,16 @@
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import VideoScenes from '../components/VideoScenes.astro';
-import { scenes } from '../config/site';
+import { resolvedScenes } from '../config/site';
+import HomeProjects from '../components/HomeProjects.astro';
 import { loop } from '../lib/media';
 ---
 
-<Base preloadImage={loop(scenes[0]).poster}>
+<Base preloadImage={loop(resolvedScenes()[0]).poster}>
   <Header />
   <main>
     <VideoScenes />
+    <HomeProjects />
   </main>
   <script is:inline>
     // Old links to sections that moved off the home page.

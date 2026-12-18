@@ -4,10 +4,10 @@
  * The video layer is fixed; as the next scene scrolls in, its loop wipes up over the
  * previous one and covers it fully at 50% scroll. Only nearby loops are loaded.
  */
-import { scenes, site } from '../config/site';
+import { resolvedScenes, site } from '../config/site';
 import { loop } from '../lib/media';
 
-const items = scenes.map((s) => ({ ...s, ...loop(s) }));
+const items = resolvedScenes().map((s) => ({ ...s, ...loop(s) }));
 const projects = items.filter((s) => s.kind === 'project');
 ---
 
@@ -34,7 +34,12 @@ const projects = items.filter((s) => s.kind === 'project');
   {
     items.map((s, i) =>
       s.kind === 'intro' ? (
-        <section class:list={['scene', 'intro', { active: i === 0 }]} data-scene={i}>
+        <section
+          class:list={['scene', 'intro', { active: i === 0 }]}
+          data-scene={i}
+          data-href={s.href}
+          data-project={s.project}
+        >
           <div class="copy">
             <p class="role">{site.role}</p>
             <h1>{s.title}</h1>
@@ -42,7 +47,7 @@ const projects = items.filter((s) => s.kind === 'project');
           </div>
         </section>
       ) : (
-        <section class="scene project" data-scene={i} id={`scene-${i}`}>
+        <section class="scene project" data-scene={i} id={`scene-${i}`} data-href={s.href} data-project={s.project}>
           <div class="copy">
             <p class="meta">
               <span>{s.category}</span>
@@ -234,6 +239,17 @@ const projects = items.filter((s) => s.kind === 'project');
   });
   stageObserver.observe(document.querySelector('.scenes')!);
   document.addEventListener('visibilitychange', update);
+
+  // Clicking the playing video opens its project's page.
+  scenes.forEach((s) => {
+    const href = s.dataset.href;
+    if (!href) return;
+    s.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a, button')) return;
+      if (document.documentElement.dataset.view === 'list') return;
+      location.href = href;
+    });
+  });
 
   update();
 </script>
