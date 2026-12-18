@@ -578,3 +578,14 @@ body:has(.pstub) .top {
     padding-bottom: 50svh;
   }
 }
+
+/* About page: the band starts below the fixed header */
+.aboutpage .about {
+  border-top: 0;
+  padding-top: clamp(120px, 16vw, 200px);
+}
+body:has(.aboutpage) .top {
+  background: rgb(13 12 11 / 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}

@@ -41,8 +41,8 @@ export const site = {
   ],
   nav: [
     { label: 'Projects', href: '/projects/' },
-    { label: 'About', href: '/#about' },
-    { label: 'Contact', href: '#contact' }, // the contact footer is on every page
+    { label: 'About', href: '/about/' },
+    { label: 'Contact', href: '/about/#contact' },
   ],
   intro: {
     headline: 'Rachita',
