@@ -315,7 +315,6 @@ ol {
   background: var(--rec);
   border-color: var(--rec);
 }
-[data-scene='0'] .rail,
 .past-scenes .rail {
   opacity: 0;
   pointer-events: none;

@@ -62,19 +62,6 @@ export const site = {
   clients: [] as string[],
 };
 
-/**
- * The scroll scenes, in order. Give each one either `media` (an encoded folder) or `video` (one MP4), e.g.
- *   { kind: 'intro', video: 'intro.mp4', title: site.intro.headline },
- *   { kind: 'project', video: 'monsoon.mp4', poster: 'monsoon.jpg', title: 'Monsoon Notes', ... },
- * The first is the intro; each one after is a featured project.
- * When a scene's middle passes the centre of the screen, its video fades in.
- */
-export const scenes: Scene[] = [
-  // The intro shows Rachita's name over project one's loop.
-  { kind: 'intro', project: 'project-one', title: site.intro.headline },
-  { kind: 'project', project: 'project-two' },
-  { kind: 'project', project: 'project-three' },
-];
 
 /**
  * Every project, in the order the Projects page lists them. Placeholder entries for now:
@@ -100,6 +87,12 @@ export const projects: Project[] = [
   { slug: 'project-five', title: 'Project five', year: '2023', category: 'Music video', media: 'homepage/2' },
   { slug: 'project-six', title: 'Project six', year: '2023', category: 'Wedding film', media: 'homepage/3' },
 ];
+
+/**
+ * The landing page: one full-screen scroll scene per project, in the same order as `projects`.
+ * To feature only some, list them instead, e.g. [{ kind: 'project', project: 'project-two' }, ...].
+ */
+export const scenes: Scene[] = projects.map((p) => ({ kind: 'project', project: p.slug }));
 
 /** The landing scenes with their project's video, text and page link filled in. */
 export function resolvedScenes() {
