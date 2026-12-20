@@ -13,7 +13,7 @@ import SideControl from './SideControl.astro';
 const items = projects.map((p) => ({ ...p, ...loop(p) }));
 ---
 
-<section class="works" data-zoom="1" data-works>
+<section class="works wui" data-zoom="1" data-works>
   <div class="wstage" aria-hidden="true">
     {
       items.map((p, i) => (
