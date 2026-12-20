@@ -85,16 +85,46 @@ export type Project = {
 
 export type GalleryItem = {
   media?: string;
+  /** One video file in the bucket (MP4, or an H.264 .mov) or a full https:// URL. Plays muted on loop. */
   video?: string;
+  /** Or a still photo instead of a film */
+  image?: string;
   poster?: string;
+  /** Width / height of the picture, e.g. '3 / 2' or '2 / 3', so it isn't cropped. Defaults to 16 / 9. */
+  ratio?: string;
   /** Short line shown over the bottom of the film, e.g. "[the journey]" */
   caption?: string;
 };
 
+/**
+ * A project page's row of films, read from the bucket's `projects/<n>/` folder, in the order given.
+ * Names ending in .jpg, .jpeg, .png or .webp are shown as photos; anything else plays as a film.
+ */
+function bucketGallery(folder: string, files: string[], ratio = '16 / 9', photoRatio = '3 / 2'): GalleryItem[] {
+  return files.map((f) =>
+    /\.(jpe?g|png|webp)$/i.test(f)
+      ? { image: `${folder}/${f}`, ratio: photoRatio }
+      : { video: `${folder}/${f}`, ratio }
+  );
+}
+
 export const projects: Project[] = [
-  { slug: 'project-one', title: 'Project one', year: '2025', category: 'Documentary', tags: ['Travel'], media: 'homepage/1' },
-  { slug: 'project-two', title: 'Project two', year: '2025', category: 'Short film', tags: ['Portrait'], media: 'homepage/2' },
-  { slug: 'project-three', title: 'Project three', year: '2024', category: 'Documentary', tags: ['City'], media: 'homepage/3' },
+  {
+    slug: 'project-one', title: 'Project one', year: '2025', category: 'Documentary', tags: ['Travel'], media: 'homepage/1',
+    gallery: bucketGallery('projects/1', ['1.mov', '2.mov', '3.mov', '4.mov', '5.mov', '6.mov', '7.mov']),
+  },
+  {
+    slug: 'project-two', title: 'Project two', year: '2025', category: 'Short film', tags: ['Portrait'], media: 'homepage/2',
+    gallery: bucketGallery('projects/2', ['1.mov', '2.mov', '3.mov', '4.mov', '5.mov', '6.mov', '7.mov', '8.mov'], '3 / 2'),
+  },
+  {
+    slug: 'project-three', title: 'Project three', year: '2024', category: 'Documentary', tags: ['City'], media: 'homepage/3',
+    gallery: bucketGallery(
+      'projects/3',
+      ['1.mov', '2.mov', '3.mov', '4.mov', '5.jpg', '6.mov', '7.jpg', '8.mov', '9.jpg'],
+      '3 / 2'
+    ),
+  },
   { slug: 'project-four', title: 'Project four', year: '2024', category: 'Brand film', media: 'homepage/1' },
   { slug: 'project-five', title: 'Project five', year: '2023', category: 'Music video', media: 'homepage/2' },
   { slug: 'project-six', title: 'Project six', year: '2023', category: 'Wedding film', media: 'homepage/3' },
@@ -106,7 +136,7 @@ const placeholderDescription =
   'Add a line or two about the people in it, the crew, and anything worth knowing before watching. ' +
   'This text is a placeholder and will be replaced with the real description for each project.';
 
-/** Placeholder row of films until each project has its own: four clips cycling the three loops in R2. */
+/** Placeholder row of films for projects without their own `gallery`: four clips cycling the three loops in R2. */
 const loopFolders = ['homepage/1', 'homepage/2', 'homepage/3'];
 const placeholderCaptions = ['[the journey]', '[in search of rocks]', '[the city at dusk]', '[the last light]'];
 
