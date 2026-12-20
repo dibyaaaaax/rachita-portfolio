@@ -380,36 +380,6 @@ ol {
 }
 
 /* ---------- projects list ---------- */
-.pwrap {
-  /* clip-path keeps the fixed video layer inside this section */
-  position: relative;
-  z-index: 2;
-  clip-path: inset(0);
-  background: #000;
-}
-.pstage {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  background: #000;
-}
-.ploop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.45s ease;
-}
-.ploop.on {
-  opacity: 1;
-}
-.pshade {
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 0.45);
-}
 .plist {
   position: relative;
   z-index: 1;
@@ -473,17 +443,6 @@ ol {
   .pc {
     grid-row: 2;
   }
-}
-main:has(.pwrap) + .contact {
-  position: relative;
-  z-index: 2;
-}
-
-/* inner pages: the list scrolls under the header, so give it a ground */
-body:has(main > .pwrap:first-child) .top {
-  background: rgb(13 12 11 / 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 @media (hover: none) {
   /* room to scroll the last rows up to the middle of the screen */
@@ -731,6 +690,10 @@ body:has(.proj) .top {
   width: max(0px, calc(100vw - var(--fl) - 2 * var(--gut) - var(--gap)));
 }
 .pctl {
+  /* its own colours: the same white control on dark and light pages */
+  --ink: #111;
+  --line: rgb(17 17 17 / 0.14);
+  color: var(--ink);
   position: fixed;
   right: 0;
   bottom: clamp(20px, 4svh, 40px);
@@ -818,5 +781,159 @@ body:has(.proj) .top {
   .pinfo {
     transition: none;
     animation: none;
+  }
+}
+
+/* ---------- projects page ("Works"): list over the current project's loop ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.works {
+  /* the list column; the header lines up with it */
+  --wx: 35.5vw;
+  --ww: clamp(340px, 33vw, 760px);
+  --wf: clamp(17px, 1.35vw, 26px);
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: #000;
+}
+.works[data-zoom='0'] {
+  --wf: clamp(14px, 1.05vw, 20px);
+}
+.works[data-zoom='2'] {
+  --wf: clamp(22px, 1.9vw, 36px);
+  --ww: clamp(420px, 42vw, 900px);
+}
+.wstage {
+  position: fixed;
+  inset: 0;
+}
+.wloop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.wloop.on {
+  opacity: 1;
+}
+.wshade {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.14);
+}
+.wlist {
+  position: absolute;
+  top: 50%;
+  left: var(--wx);
+  translate: 0 -50%;
+  width: var(--ww);
+  max-height: calc(100svh - 200px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  margin: 0;
+  padding: 0;
+  transition: width 0.35s ease;
+}
+.wlist::-webkit-scrollbar {
+  display: none;
+}
+.wlist a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  padding: calc(var(--wf) * 0.42) 0;
+  color: #fff;
+  text-decoration: none;
+  text-transform: uppercase;
+  opacity: 0.26;
+  transition: opacity 0.3s ease, font-size 0.35s ease;
+}
+.wlist li.on a {
+  opacity: 1;
+}
+.wt {
+  font-size: var(--wf);
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+  transition: font-size 0.35s ease;
+}
+.wy {
+  flex: none;
+  font-size: calc(var(--wf) * 0.6);
+  font-variant-numeric: tabular-nums;
+}
+/* the header on this page: uppercase, Works and About line up with the ends of the list */
+body:has(.works) .top {
+  background: none;
+  text-transform: uppercase;
+}
+body:has(.works) .top .mark,
+body:has(.works) .top nav a {
+  color: #111;
+  font-weight: 400;
+  font-size: clamp(14px, 1.1vw, 20px);
+  font-stretch: 100%;
+  letter-spacing: 0.01em;
+}
+@media (min-width: 901px) {
+  body:has(.works) .top {
+    display: grid;
+    grid-template-columns: calc(35.5vw - var(--gut)) clamp(340px, 33vw, 760px) 1fr auto;
+    gap: 0;
+  }
+  body:has(.works) .top nav {
+    display: contents;
+  }
+  body:has(.works) .top nav a:nth-child(1) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+  }
+  body:has(.works) .top nav a:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  body:has(.works) .top nav a:nth-child(3) {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  body:has(.works) .top nav a[href='/projects/'] {
+    font-weight: 600;
+  }
+}
+@media (max-width: 900px) {
+  .works {
+    --wx: var(--gut);
+    --ww: calc(100vw - 2 * var(--gut) - 64px);
+    --wf: 17px;
+  }
+  .works[data-zoom='0'] {
+    --wf: 14px;
+  }
+  .works[data-zoom='2'] {
+    --wf: 22px;
+    --ww: calc(100vw - 2 * var(--gut) - 64px);
+  }
+  @media (max-width: 700px) {
+    .works,
+    .works[data-zoom='2'] {
+      --ww: calc(100vw - 2 * var(--gut));
+    }
+  }
+  body:has(.works) .top .menu {
+    color: #111;
+    border-color: rgb(17 17 17 / 0.3);
   }
 }

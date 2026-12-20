@@ -6,6 +6,7 @@
  */
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
+import SideControl from '../../components/SideControl.astro';
 import { projects, projectPage, site } from '../../config/site';
 import { loop, mediaUrl, picture } from '../../lib/media';
 
@@ -70,37 +71,7 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
       <li class="strip-end" aria-hidden="true"></li>
     </ol>
 
-    <nav class="pctl" aria-label="Films">
-      <p class="pctl-count">
-        <span class="pctl-now" aria-label="Film">1</span>
-        <span class="pctl-total" aria-label="of">{films.length}</span>
-      </p>
-      <button type="button" data-step="-1" aria-label="Previous item">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
-          ><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none"></path></svg
-        >
-      </button>
-      <button type="button" data-step="1" aria-label="Next item">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
-          ><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none"></path></svg
-        >
-      </button>
-      <hr />
-      <button type="button" data-zoom-step="1" aria-label="Zoom in">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
-          ><g stroke="currentColor" stroke-width="2" fill="none"
-            ><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"></path></g
-          ></svg
-        >
-      </button>
-      <button type="button" data-zoom-step="-1" aria-label="Zoom out">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
-          ><g stroke="currentColor" stroke-width="2" fill="none"
-            ><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21M7.5 10.5h6"></path></g
-          ></svg
-        >
-      </button>
-    </nav>
+    <SideControl total={films.length} label="Films" />
   </main>
 </Base>
 
