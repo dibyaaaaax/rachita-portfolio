@@ -1,9 +1,43 @@
-// Cloudflare Workers config: serves the built static site from dist/.
+// Cloudflare Workers config: serves the built static site from dist/, plus a small API for /admin.
 // Workers Builds runs `npm run build`, then `npx wrangler deploy`.
+// Setup steps (database, R2 keys, login, deploy hook): see ADMIN.md.
 {
   "name": "rachita-portfolio",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-17",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Only these addresses reach the Worker; every other page is served straight from dist/.
+    "run_worker_first": ["/api/*", "/hooks/*", "/content.json"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "portfolio",
+      "database_id": "b293e2a7-2fb3-44bf-8a4d-6c27435d8ef5",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "rach-portfolio"
+    }
+  ],
+  "vars": {
+    // Public address of the bucket (same as MEDIA_BASE_URL in src/config/site.ts).
+    "MEDIA_BASE_URL": "https://pub-6bd2a9ce93714ce2a9fcc298707a6761.r2.dev",
+    // Must match bucket_name above; used to sign browser uploads.
+    "R2_BUCKET_NAME": "rach-portfolio",
+    // Cloudflare Zero Trust team domain, e.g. "rachita.cloudflareaccess.com", and the Access application's AUD tag.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    // Comma-separated emails allowed into /admin (checked again after Access).
+    "ADMIN_EMAILS": "",
+    // GitHub repository that runs the video processing workflow.
+    "GITHUB_REPO": "dibyaaaaax/rachita-portfolio"
+    // Secrets (set with `npx wrangler secret put NAME`, never written here):
+    // R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, GITHUB_TOKEN, PROCESS_CALLBACK_SECRET, DEPLOY_HOOK_URL
   }
 }

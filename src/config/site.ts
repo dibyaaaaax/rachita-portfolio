@@ -1,8 +1,14 @@
 /**
- * Everything the landing page says and shows lives here.
- * Swap the placeholder text and media folders for the real ones; nothing else needs to change.
- * Later this file is replaced by data from Sanity (Home, Project and About documents).
+ * Site-wide text and settings live here. Projects and their videos and pictures come from the
+ * content database through /admin: each Publish writes content/site.json to R2, and the build
+ * downloads it (scripts/fetch-content.mjs). Until the first Publish, the placeholder projects
+ * below are used.
  */
+import { fromSnapshot, type Snapshot } from '../lib/content';
+
+const snapshotFiles = import.meta.glob<Snapshot>('../data/content.json', { eager: true, import: 'default' });
+const snapshot = Object.values(snapshotFiles)[0];
+const published = snapshot?.projects ? fromSnapshot(snapshot) : null;
 
 /**
  * Where videos and posters are served from: the R2 bucket's public address, no trailing slash.
@@ -81,6 +87,9 @@ export type Project = {
   description?: string;
   /** The project page's row of films, left to right. Each takes `media` or `video` like above. */
   gallery?: GalleryItem[];
+  /** Shown as a full-screen scene on the landing page (from the database; placeholders are all featured) */
+  featured?: boolean;
+  homeOrder?: number;
 };
 
 export type GalleryItem = {
@@ -92,6 +101,10 @@ export type GalleryItem = {
   poster?: string;
   /** Width / height of the picture, e.g. '3 / 2' or '2 / 3', so it isn't cropped. Defaults to 16 / 9. */
   ratio?: string;
+  /** A picture uploaded through /admin: folder in R2 holding image-2400.webp, image-1200.webp and image-1200.jpg */
+  picture?: string;
+  /** Picture description for screen readers */
+  alt?: string;
   /** Short line shown over the bottom of the film, e.g. "[the journey]" */
   caption?: string;
 };
@@ -108,27 +121,36 @@ function bucketGallery(folder: string, files: string[], ratio = '16 / 9', photoR
   );
 }
 
-export const projects: Project[] = [
+const placeholderProjects: Project[] = [
   {
-    slug: 'project-one', title: 'Project one', year: '2025', category: 'Documentary', tags: ['Travel'], media: 'homepage/1',
+    slug: 'the-last-kingdom-of-lo', title: 'The Last Kingdom of Lo', year: '2022', category: 'Travel', tags: ['Nepal'],
+    description:
+      "Upper Mustang, once the Kingdom of Lo, sits in the rain shadow of the Himalaya, a high desert of eroded cliffs, ochre canyons and wind-cut ridgelines. Cut off from outside visitors until 1992, it has kept much of its Tibetan Buddhist culture intact. Walled settlements, cave monasteries and whitewashed chortens line the old trade route to Tibet. Life here follows the seasons. Families grow barley and buckwheat in narrow irrigated fields, herd goats and yaks, and many leave for lower altitudes when winter closes the passes. This series documents the terrain and the people who have shaped their lives around it, from the elders who maintain the monasteries to the children walking between villages. It looks at a place where the landscape sets the terms of daily life.",
+    media: 'homepage/1',
     gallery: bucketGallery('projects/1', ['1.mov', '2.mov', '3.mov', '4.mov', '5.mov', '6.mov', '7.mov']),
   },
   {
-    slug: 'project-two', title: 'Project two', year: '2025', category: 'Short film', tags: ['Portrait'], media: 'homepage/2',
+    slug: 'the-hour-the-river-wakes', title: 'The Hour the River Wakes', year: '2025', category: 'Culture', tags: ['India'],
+    description:
+      "At five in the morning, the banks of the Maheshwar River are already busy. Before the light is full, people arrive to bathe, wash clothes, collect water and prepare offerings. This series documents that early hour, when ordinary chores and worship happen side by side. Nothing is staged. The videos follow the quiet rhythm of a community starting its day, and show how closely daily life and faith are tied to the water.",
+    media: 'homepage/2',
     gallery: bucketGallery('projects/2', ['1.mov', '2.mov', '3.mov', '4.mov', '5.mov', '6.mov', '7.mov', '8.mov'], '3 / 2'),
   },
   {
-    slug: 'project-three', title: 'Project three', year: '2024', category: 'Documentary', tags: ['City'], media: 'homepage/3',
+    slug: 'silently-observing', title: 'Silently Observing', year: '2026', category: 'Craft & Heritage', tags: ['Nepal'],
+    description:
+      "Silently Observing is a quiet portrait of Bhaktapur, the medieval city on the eastern edge of the Kathmandu Valley. The film moves through courtyards and narrow lanes, where daily life continues around centuries-old architecture. Potters, shopkeepers and neighbours go about their routines in spaces that have changed little in generations. Among the crafts that sustain the city is handmade Nepali paper, produced at the Peacock Shop. The film does not narrate or intervene. It simply watches, and shows how closely the work of the hands is tied to the place that holds it.",
+    media: 'homepage/3',
     gallery: bucketGallery(
       'projects/3',
       ['1.mov', '2.mov', '3.mov', '4.mov', '5.jpg', '6.mov', '7.jpg', '8.mov', '9.jpg'],
       '3 / 2'
     ),
   },
-  { slug: 'project-four', title: 'Project four', year: '2024', category: 'Brand film', media: 'homepage/1' },
-  { slug: 'project-five', title: 'Project five', year: '2023', category: 'Music video', media: 'homepage/2' },
-  { slug: 'project-six', title: 'Project six', year: '2023', category: 'Wedding film', media: 'homepage/3' },
 ];
+
+/** Every visible project, in Projects page order: from the last Publish, else the placeholders. */
+export const projects: Project[] = published ?? placeholderProjects;
 
 /** Placeholder text until each project has its own description. */
 const placeholderDescription =
@@ -157,7 +179,10 @@ export function projectPage(p: Project) {
  * The landing page: one full-screen scroll scene per project, in the same order as `projects`.
  * To feature only some, list them instead, e.g. [{ kind: 'project', project: 'project-two' }, ...].
  */
-export const scenes: Scene[] = projects.map((p) => ({ kind: 'project', project: p.slug }));
+export const scenes: Scene[] = (published ? projects.filter((p) => p.featured) : projects)
+  .slice()
+  .sort((a, b) => (a.homeOrder ?? 0) - (b.homeOrder ?? 0))
+  .map((p) => ({ kind: 'project', project: p.slug }));
 
 /** The landing scenes with their project's video, text and page link filled in. */
 export function resolvedScenes() {

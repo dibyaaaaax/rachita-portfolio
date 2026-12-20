@@ -51,3 +51,12 @@ export function loop(scene: Pick<Scene, 'media' | 'video' | 'poster'>) {
     sources,
   };
 }
+
+/** URLs for a picture uploaded through /admin: a folder holding image-2400.webp, image-1200.webp and image-1200.jpg. */
+export function picture(folder: string) {
+  const dir = url(folder);
+  return {
+    src: `${dir}/image-1200.jpg`,
+    webpSrcset: `${dir}/image-1200.webp 1200w, ${dir}/image-2400.webp 2400w`,
+  };
+}

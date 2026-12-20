@@ -7,14 +7,16 @@
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import { projects, projectPage, site } from '../../config/site';
-import { loop, mediaUrl } from '../../lib/media';
+import { loop, mediaUrl, picture } from '../../lib/media';
 
 export function getStaticPaths() {
   return projects.map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
 }
 const { project } = Astro.props;
 const { description, gallery } = projectPage(project);
-const films = gallery.map((g) => (g.image ? { ...g, src: mediaUrl(g.image) } : { ...g, ...loop(g) }));
+const films = gallery.map((g) =>
+  g.picture ? { ...g, pic: picture(g.picture) } : g.image ? { ...g, src: mediaUrl(g.image) } : { ...g, ...loop(g) }
+);
 // The title block lines up with the first film, and the end of the row leaves room for the last one.
 const ratioOf = (f?: { ratio?: string }) => f?.ratio ?? '16 / 9';
 const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[films.length - 1])}`;
@@ -43,8 +45,13 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
       {
         films.map((f, i) => (
           <li class="film" data-film={i} style={f.ratio && `--ar: ${f.ratio}`}>
-            {'src' in f ? (
-              <img src={f.src} alt="" loading="lazy" decoding="async" />
+            {'pic' in f && f.pic ? (
+              <picture>
+                <source type="image/webp" srcset={f.pic.webpSrcset} sizes="(max-width: 700px) 100vw, 76svh" />
+                <img src={f.pic.src} alt={f.alt ?? ''} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+              </picture>
+            ) : 'src' in f ? (
+              <img src={f.src} alt={f.alt ?? ''} loading="lazy" decoding="async" />
             ) : (
               <video
                 muted
@@ -68,12 +75,12 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
         <span class="pctl-now" aria-label="Film">1</span>
         <span class="pctl-total" aria-label="of">{films.length}</span>
       </p>
-      <button type="button" data-step="-1" aria-label="Previous film">
+      <button type="button" data-step="-1" aria-label="Previous item">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
           ><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none"></path></svg
         >
       </button>
-      <button type="button" data-step="1" aria-label="Next film">
+      <button type="button" data-step="1" aria-label="Next item">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
           ><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none"></path></svg
         >

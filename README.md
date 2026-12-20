@@ -97,6 +97,11 @@ Compute > Workers & Pages > Create application > Import a repository, pick this 
 build command `npm run build`, deploy command `npx wrangler deploy`, then Save and Deploy.
 Every push to `main` redeploys. Node version comes from `.node-version`.
 
-## Next
+## Projects come from the content admin
 
-Projects grid and project pages, About page, Sanity CMS, contact form, deploy.
+Projects, their videos and pictures, their order and whether they show live in the D1 database
+and are managed at `/admin` (see [ADMIN.md](ADMIN.md) for setup). The live Worker serves the
+visible projects at `/content.json`, straight from the database, and `npm run build` downloads it
+first (`scripts/fetch-content.mjs`), so every build shows the database as it is. Publish in
+/admin triggers that build. Until the database is reachable, the projects in `src/config/site.ts`
+are used.

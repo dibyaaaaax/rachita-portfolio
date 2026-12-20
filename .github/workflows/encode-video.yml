@@ -1,0 +1,103 @@
+# Turns one uploaded video into the files the site serves, then tells the admin page it is ready.
+#
+# Started by the site's Worker (POST /repos/<repo>/dispatches, event_type "encode-video") after an
+# upload lands in R2 at uploads/<media id>/source.<ext>. Runs scripts/encode-loop.sh, which writes
+# the 1080p and 720p AV1 (WebM) and H.264 (MP4) loops plus poster.jpg and poster.webp, and uploads
+# them to media/<media id>/.
+#
+# Repository secrets needed (Settings > Secrets and variables > Actions):
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME
+#   PROCESS_CALLBACK_URL     e.g. https://<site>/hooks/processed
+#   PROCESS_CALLBACK_SECRET  same value as the Worker secret of that name
+name: Encode video
+
+on:
+  repository_dispatch:
+    types: [encode-video]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: encode-${{ github.event.client_payload.media_id }}
+  cancel-in-progress: true
+
+jobs:
+  encode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      MEDIA_ID: ${{ github.event.client_payload.media_id }}
+      SOURCE_KEY: ${{ github.event.client_payload.source_key }}
+      OUT_PREFIX: ${{ github.event.client_payload.out_prefix }}
+      LOOP_START: ${{ github.event.client_payload.start }}
+      LOOP_SECONDS: ${{ github.event.client_payload.seconds }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ secrets.R2_BUCKET_NAME }}
+    steps:
+      - name: Check the request
+        run: |
+          # Values come from the Worker, but check their shape before they reach any command.
+          [[ "$MEDIA_ID" =~ ^[A-Za-z0-9_-]{1,40}$ ]] || { echo "bad media id"; exit 1; }
+          [[ "$SOURCE_KEY" =~ ^uploads/[A-Za-z0-9_-]+/source\.[a-z0-9]{2,5}$ ]] || { echo "bad source key"; exit 1; }
+          [[ "$OUT_PREFIX" =~ ^media/[A-Za-z0-9_-]+$ ]] || { echo "bad output folder"; exit 1; }
+          [[ "$LOOP_START" =~ ^[0-9:.]{1,12}$ ]] || { echo "bad start"; exit 1; }
+          [[ "$LOOP_SECONDS" =~ ^[0-9.]{1,5}$ ]] || { echo "bad length"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -hide_banner -encoders | grep -q libsvtav1 || { echo "ffmpeg has no AV1 encoder"; exit 1; }
+
+      - name: Download the upload
+        run: |
+          mkdir -p work
+          ext="${SOURCE_KEY##*.}"
+          aws s3 cp --endpoint-url "$R2_ENDPOINT" --no-progress "s3://$BUCKET/$SOURCE_KEY" "work/source.$ext"
+          echo "SRC=work/source.$ext" >> "$GITHUB_ENV"
+
+      - name: Encode
+        run: bash scripts/encode-loop.sh "$SRC" "$MEDIA_ID" out
+
+      - name: Upload the results
+        run: |
+          dir="out/$MEDIA_ID"
+          # Files in media/<id>/ never change, so browsers may keep them for a year.
+          aws s3 cp --endpoint-url "$R2_ENDPOINT" --no-progress --recursive "$dir" "s3://$BUCKET/$OUT_PREFIX/" \
+            --cache-control "public, max-age=31536000, immutable"
+          read -r width height < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=' ' "$dir/loop-1080.mp4")
+          duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$dir/loop-1080.mp4")
+          bytes=$(du -cb "$dir"/* | tail -1 | cut -f1)
+          echo "WIDTH=$width" >> "$GITHUB_ENV"
+          echo "HEIGHT=$height" >> "$GITHUB_ENV"
+          echo "DURATION=$duration" >> "$GITHUB_ENV"
+          echo "BYTES=$bytes" >> "$GITHUB_ENV"
+
+      - name: Report ready
+        env:
+          CALLBACK_URL: ${{ secrets.PROCESS_CALLBACK_URL }}
+          CALLBACK_SECRET: ${{ secrets.PROCESS_CALLBACK_SECRET }}
+        run: |
+          jq -n --arg id "$MEDIA_ID" --argjson w "$WIDTH" --argjson h "$HEIGHT" --argjson d "$DURATION" --argjson b "$BYTES" \
+            '{media_id:$id, ok:true, width:$w, height:$h, duration:$d, bytes:$b}' |
+          curl -fsS -X POST "$CALLBACK_URL" -H "authorization: Bearer $CALLBACK_SECRET" -H 'content-type: application/json' --data-binary @-
+
+      - name: Report failure
+        if: failure()
+        env:
+          CALLBACK_URL: ${{ secrets.PROCESS_CALLBACK_URL }}
+          CALLBACK_SECRET: ${{ secrets.PROCESS_CALLBACK_SECRET }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -n --arg id "$MEDIA_ID" --arg e "Processing failed. Details: $RUN_URL" '{media_id:$id, ok:false, error:$e}' |
+          curl -fsS -X POST "$CALLBACK_URL" -H "authorization: Bearer $CALLBACK_SECRET" -H 'content-type: application/json' --data-binary @-

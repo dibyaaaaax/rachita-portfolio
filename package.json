@@ -4,17 +4,25 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/fetch-content.mjs",
     "dev": "astro dev",
+    "prebuild": "node scripts/fetch-content.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "media:placeholders": "bash scripts/make-placeholders.sh",
-    "media:encode": "bash scripts/encode-loop.sh"
+    "media:encode": "bash scripts/encode-loop.sh",
+    "db:migrate": "wrangler d1 migrations apply portfolio --remote",
+    "db:migrate:local": "wrangler d1 migrations apply portfolio --local",
+    "worker:dev": "npm run build && wrangler dev"
   },
   "dependencies": {
     "astro": "^7.5.2",
+    "aws4fetch": "^1.0.20",
+    "jose": "^6.3.1",
     "lenis": "^1.3.31"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "wrangler": "^4.175.0"
   }
 }

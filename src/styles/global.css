@@ -713,6 +713,9 @@ body:has(.proj) .top {
   height: 100%;
   object-fit: cover;
 }
+.film picture {
+  display: contents;
+}
 .cap {
   position: absolute;
   inset: auto 0 14px;
