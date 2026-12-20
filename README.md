@@ -74,6 +74,13 @@ The bucket address is set in `MEDIA_BASE_URL` in `src/config/site.ts`
 Media folder names in the config are paths inside the bucket, e.g. `homepage/1`.
 `npm run media:placeholders` can still generate test loops into `public/media/`.
 
+### Project pages
+
+Each project's row of films comes from its `gallery` in `src/config/site.ts`. Projects one to
+three read the bucket's `projects/1/`, `projects/2/` and `projects/3/` folders (files named `1.mov`,
+`2.mov`, ... in order); `.jpg`/`.png`/`.webp` files show as photos. Give each folder's picture shape
+(e.g. `'3 / 2'`) so nothing is cropped. Projects without a `gallery` show placeholder clips.
+
 ## How the scroll switch works
 
 `src/components/VideoScenes.astro`: one fixed `<video>` per scene stacked behind the

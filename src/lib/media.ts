@@ -20,12 +20,16 @@ export const SMALL_SCREEN = '(max-width: 900px)';
 
 const url = (path: string) => (/^https?:\/\//.test(path) ? path : `${base}/${path.replace(/^\//, '')}`);
 
+/** Full address of a file in the bucket (or a full https:// URL as-is). */
+export const mediaUrl = (path: string) => url(path);
+
 export function loop(scene: Pick<Scene, 'media' | 'video' | 'poster'>) {
   if (scene.video) {
     const poster = scene.poster ? url(scene.poster) : undefined;
     return {
       poster,
       posterWebp: poster,
+      // .mov files holding H.264 are labelled MP4 too: browsers play them, but skip a source typed video/quicktime.
       sources: [{ src: url(scene.video), type: 'video/mp4' }] as LoopSource[],
     };
   }

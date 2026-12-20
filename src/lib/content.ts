@@ -7,8 +7,11 @@ import type { GalleryItem, Project } from '../config/site';
 export type SnapshotMedia = {
   id: string;
   kind: 'video' | 'image';
-  /** 'loop-folder': encode-loop output (AV1 + MP4, 1080p + 720p, posters) · 'mp4': one video.mp4 + poster.jpg · 'image' */
-  format: 'loop-folder' | 'mp4' | 'image';
+  /**
+   * 'loop-folder': encode-loop output (AV1 + MP4, 1080p + 720p, posters) · 'mp4': one video.mp4 + poster.jpg
+   * 'image': image-2400.webp, image-1200.webp, image-1200.jpg · 'file': prefix is one file used as-is (e.g. projects/1/2.mov)
+   */
+  format: 'loop-folder' | 'mp4' | 'image' | 'file';
   prefix: string;
   width: number | null;
   height: number | null;
@@ -37,12 +40,14 @@ export type Snapshot = {
 
 /** The fields loop() in src/lib/media.ts takes for a video. */
 function videoFields(m: SnapshotMedia) {
+  if (m.format === 'file') return { video: m.prefix };
   return m.format === 'mp4' ? { video: `${m.prefix}/video.mp4`, poster: `${m.prefix}/poster.jpg` } : { media: m.prefix };
 }
 
 function galleryItem(m: SnapshotMedia): GalleryItem {
-  const common = { caption: m.caption ?? undefined, width: m.width ?? undefined, height: m.height ?? undefined };
-  if (m.kind === 'image') return { ...common, image: m.prefix, alt: m.alt ?? '' };
+  const common = { caption: m.caption ?? undefined, ratio: m.width && m.height ? `${m.width} / ${m.height}` : undefined };
+  if (m.kind === 'image')
+    return m.format === 'file' ? { ...common, image: m.prefix, alt: m.alt ?? '' } : { ...common, picture: m.prefix, alt: m.alt ?? '' };
   return { ...common, ...videoFields(m) };
 }
 

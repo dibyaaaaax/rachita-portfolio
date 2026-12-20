@@ -594,9 +594,10 @@ body:has(.proj) .top {
   -webkit-backdrop-filter: blur(12px);
 }
 .proj {
-  /* film height for each zoom step; width follows at 16:9 */
+  /* film height for each zoom step; --fw is the first film's width, --fl the last one's */
   --fh: min(48svh, 40vw);
-  --fw: calc(var(--fh) * 16 / 9);
+  --fw: calc(var(--fh) * (var(--ar-first, 16 / 9)));
+  --fl: calc(var(--fh) * (var(--ar-last, 16 / 9)));
   --gap: 20px;
   min-height: 100svh;
   display: flex;
@@ -699,7 +700,8 @@ body:has(.proj) .top {
 .film {
   position: relative;
   flex: none;
-  width: var(--fw);
+  /* each film keeps its own shape (--ar, set per film); 16:9 unless given */
+  width: calc(var(--fh) * (var(--ar, 16 / 9)));
   height: var(--fh);
   background: #e9e7e3;
   transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -710,10 +712,6 @@ body:has(.proj) .top {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-/* pictures keep their own shape: as tall as the films, as wide as their proportions */
-.film.pic {
-  width: calc(var(--fh) * var(--ar, 1.7778));
 }
 .film picture {
   display: contents;
@@ -730,7 +728,7 @@ body:has(.proj) .top {
 /* room after the last film so it can line up with the title */
 .strip-end {
   flex: none;
-  width: max(0px, calc(100vw - var(--fw) - 2 * var(--gut) - var(--gap)));
+  width: max(0px, calc(100vw - var(--fl) - 2 * var(--gut) - var(--gap)));
 }
 .pctl {
   position: fixed;
@@ -807,10 +805,6 @@ body:has(.proj) .top {
   .film {
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 9;
-  }
-  .film.pic {
-    width: 100%;
     aspect-ratio: var(--ar, 16 / 9);
   }
   .strip-end,

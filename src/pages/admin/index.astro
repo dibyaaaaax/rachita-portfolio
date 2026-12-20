@@ -697,6 +697,7 @@ import { site } from '../../config/site';
       function thumbUrl(m: Media) {
         if (m.status !== 'ready') return '';
         const dir = `${state.media_base.replace(/\/$/, '')}/${m.r2_prefix}`;
+        if (m.format === 'file') return m.kind === 'image' ? dir : ''; // a single file: pictures show as-is, videos have no poster
         return m.kind === 'image' ? `${dir}/image-1200.webp` : `${dir}/poster.webp`;
       }
 
@@ -889,6 +890,14 @@ import { site } from '../../config/site';
               img.alt = '';
               img.loading = 'lazy';
               thumb.append(img);
+            } else if (m.status === 'ready' && m.format === 'file' && m.kind === 'video') {
+              // a single video file has no poster: show its first frame instead
+              const v = document.createElement('video');
+              v.src = `${state.media_base.replace(/\/$/, '')}/${m.r2_prefix}#t=0.5`;
+              v.muted = true;
+              v.preload = 'metadata';
+              v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+              thumb.append(v);
             }
             const badge = document.createElement('span');
             badge.className = `badge ${m.status}`;
