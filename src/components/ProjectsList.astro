@@ -33,7 +33,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     <div class="wshade"></div>
   </div>
 
-  <h1 class="sr-only">Projects</h1>
+  <h1 class="sr-only">Works</h1>
   <ol class="wlist" data-lenis-prevent>
     {
       items.map((p, i) => (
@@ -47,7 +47,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     }
   </ol>
 
-  <SideControl total={items.length} label="Projects" itemLabel="Project" />
+  <SideControl total={items.length} label="Works" itemLabel="Work" />
 </section>
 
 <script>

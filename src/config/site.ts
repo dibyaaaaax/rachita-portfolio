@@ -39,7 +39,7 @@ export type Scene = {
 };
 
 export const site = {
-  name: 'Rachita',
+  name: 'Rachita Sulabh',
   role: 'Filmmaker and videographer',
   location: 'Based in India, filming anywhere',
   description:
@@ -51,7 +51,7 @@ export const site = {
     { label: 'YouTube', href: 'https://youtube.com/' },
   ],
   nav: [
-    { label: 'Projects', href: '/projects/' },
+    { label: 'Works', href: '/projects/' },
     { label: 'About', href: '/about/' },
     { label: 'Contact', href: '/about/#contact' },
   ],

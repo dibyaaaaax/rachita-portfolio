@@ -2,6 +2,7 @@
 import { site } from '../config/site';
 // On the home page, same-page links (/#about) become plain anchors so they scroll smoothly.
 const onHome = Astro.url.pathname === '/';
+const here = Astro.url.pathname;
 const nav = site.nav.map((l) => ({ ...l, href: onHome && l.href.startsWith('/#') ? l.href.slice(1) : l.href }));
 ---
 
@@ -9,7 +10,7 @@ const nav = site.nav.map((l) => ({ ...l, href: onHome && l.href.startsWith('/#')
   <a class="mark" href="/">{site.name}</a>
   <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
   <nav id="nav" aria-label="Main">
-    {nav.map((l) => <a href={l.href}>{l.label}</a>)}
+    {nav.map((l) => <a href={l.href} aria-current={here === l.href ? 'page' : undefined}>{l.label}</a>)}
   </nav>
 </header>
 

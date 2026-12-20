@@ -59,29 +59,33 @@ ol {
   z-index: 20;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 24px;
   padding: 18px var(--gut);
   background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
+  text-transform: uppercase;
 }
-.mark {
-  font-weight: 700;
-  font-stretch: 80%;
-  font-size: 22px;
-  text-decoration: none;
-  margin-inline-end: auto;
-}
-.top nav {
-  display: flex;
-  gap: clamp(16px, 3vw, 36px);
-}
+/* the same bar on every page: the name and the three links, evenly spaced */
+.mark,
 .top nav a {
+  font-size: clamp(14px, 1.1vw, 20px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
   text-decoration: none;
+  color: var(--ink);
   padding: 10px 0;
-  color: var(--dim);
-  transition: color 0.2s;
+  transition: opacity 0.2s;
 }
 .top nav a:hover {
-  color: var(--ink);
+  opacity: 0.6;
+}
+.top nav a[aria-current='page'] {
+  font-weight: 600;
+}
+@media (min-width: 701px) {
+  .top nav {
+    display: contents;
+  }
 }
 .menu {
   display: none;
@@ -103,6 +107,7 @@ ol {
   .top nav {
     position: fixed;
     inset: 0;
+    display: flex;
     flex-direction: column;
     justify-content: center;
     padding: var(--gut);
@@ -113,9 +118,8 @@ ol {
     transition: opacity 0.3s, visibility 0.3s;
   }
   .top nav a {
-    color: var(--ink);
-    font-size: 44px;
-    font-weight: 700;
+    font-size: 40px;
+    font-weight: 600;
     font-stretch: 70%;
   }
   .nav-open .top nav {
@@ -531,7 +535,7 @@ body:has(.aboutpage) .top {
   visibility: hidden !important;
 }
 [data-view='list'] .top nav a[href='/projects/'] {
-  color: var(--ink);
+  font-weight: 600;
 }
 .scene[data-href] {
   cursor: pointer;
@@ -873,45 +877,10 @@ body:has(.proj) .top {
   font-size: calc(var(--wf) * 0.6);
   font-variant-numeric: tabular-nums;
 }
-/* the header on this page: uppercase, Works and About line up with the ends of the list */
+/* the header on this page: dark text over the light-toned films, as in the mockup */
 body:has(.works) .top {
   background: none;
-  text-transform: uppercase;
-}
-body:has(.works) .top .mark,
-body:has(.works) .top nav a {
-  color: #111;
-  font-weight: 400;
-  font-size: clamp(14px, 1.1vw, 20px);
-  font-stretch: 100%;
-  letter-spacing: 0.01em;
-}
-@media (min-width: 901px) {
-  body:has(.works) .top {
-    display: grid;
-    grid-template-columns: calc(35.5vw - var(--gut)) clamp(340px, 33vw, 760px) 1fr auto;
-    gap: 0;
-  }
-  body:has(.works) .top nav {
-    display: contents;
-  }
-  body:has(.works) .top nav a:nth-child(1) {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: start;
-  }
-  body:has(.works) .top nav a:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-  }
-  body:has(.works) .top nav a:nth-child(3) {
-    grid-column: 4;
-    grid-row: 1;
-  }
-  body:has(.works) .top nav a[href='/projects/'] {
-    font-weight: 600;
-  }
+  --ink: #111;
 }
 @media (max-width: 900px) {
   .works {
@@ -933,7 +902,9 @@ body:has(.works) .top nav a {
     }
   }
   body:has(.works) .top .menu {
-    color: #111;
     border-color: rgb(17 17 17 / 0.3);
+  }
+  body:has(.works) .top nav {
+    --ink: #f3efe8; /* the open menu sits on the dark page colour */
   }
 }
