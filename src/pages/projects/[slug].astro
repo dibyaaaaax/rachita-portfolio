@@ -7,19 +7,22 @@
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import { projects, projectPage, site } from '../../config/site';
-import { loop } from '../../lib/media';
+import { loop, mediaUrl } from '../../lib/media';
 
 export function getStaticPaths() {
   return projects.map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
 }
 const { project } = Astro.props;
 const { description, gallery } = projectPage(project);
-const films = gallery.map((g) => ({ ...g, ...loop(g) }));
+const films = gallery.map((g) => (g.image ? { ...g, src: mediaUrl(g.image) } : { ...g, ...loop(g) }));
+// The title block lines up with the first film, and the end of the row leaves room for the last one.
+const ratioOf = (f?: { ratio?: string }) => f?.ratio ?? '16 / 9';
+const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[films.length - 1])}`;
 ---
 
 <Base title={`${project.title} | ${site.name}`} description={description}>
   <Header />
-  <main class="proj" data-zoom="1">
+  <main class="proj" data-zoom="1" style={shape}>
     <div class="proj-head">
       <div class="pinfo" id="pinfo" hidden>
         <button class="pinfo-x" type="button" aria-label="Close info">
@@ -39,16 +42,20 @@ const films = gallery.map((g) => ({ ...g, ...loop(g) }));
     <ol class="strip" data-lenis-prevent aria-label="Films">
       {
         films.map((f, i) => (
-          <li class="film" data-film={i}>
-            <video
-              muted
-              loop
-              playsinline
-              disablepictureinpicture
-              preload="none"
-              poster={f.poster}
-              data-sources={JSON.stringify(f.sources)}
-            />
+          <li class="film" data-film={i} style={f.ratio && `--ar: ${f.ratio}`}>
+            {'src' in f ? (
+              <img src={f.src} alt="" loading="lazy" decoding="async" />
+            ) : (
+              <video
+                muted
+                loop
+                playsinline
+                disablepictureinpicture
+                preload="none"
+                poster={f.poster}
+                data-sources={JSON.stringify(f.sources)}
+              />
+            )}
             {f.caption && <p class="cap">{f.caption}</p>}
           </li>
         ))
@@ -96,7 +103,7 @@ const films = gallery.map((g) => ({ ...g, ...loop(g) }));
   const main = document.querySelector<HTMLElement>('.proj')!;
   const strip = main.querySelector<HTMLElement>('.strip')!;
   const films = [...strip.querySelectorAll<HTMLElement>('.film')];
-  const videos = films.map((f) => f.querySelector('video')!);
+  const videos = [...strip.querySelectorAll('video')];
   const now = main.querySelector<HTMLElement>('.pctl-now')!;
   const prev = main.querySelector<HTMLButtonElement>('[data-step="-1"]')!;
   const next = main.querySelector<HTMLButtonElement>('[data-step="1"]')!;
@@ -172,7 +179,8 @@ const films = gallery.map((g) => ({ ...g, ...loop(g) }));
   const seen = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
-        const v = e.target.querySelector('video')!;
+        const v = e.target.querySelector('video');
+        if (!v) continue; // a photo
         if (e.isIntersecting) prepare(v);
         setPlaying(v, e.isIntersecting);
       }
