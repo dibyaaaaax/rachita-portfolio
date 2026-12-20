@@ -15,23 +15,21 @@
     {
       "binding": "DB",
       "database_name": "portfolio",
-      // Replace with the id printed by `npx wrangler d1 create portfolio`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "b293e2a7-2fb3-44bf-8a4d-6c27435d8ef5",
       "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [
     {
       "binding": "MEDIA",
-      // Replace with the bucket's real name (R2 > Overview in the Cloudflare dashboard).
-      "bucket_name": "rachita-media"
+      "bucket_name": "rach-portfolio"
     }
   ],
   "vars": {
     // Public address of the bucket (same as MEDIA_BASE_URL in src/config/site.ts).
     "MEDIA_BASE_URL": "https://pub-6bd2a9ce93714ce2a9fcc298707a6761.r2.dev",
     // Must match bucket_name above; used to sign browser uploads.
-    "R2_BUCKET_NAME": "rachita-media",
+    "R2_BUCKET_NAME": "rach-portfolio",
     // Cloudflare Zero Trust team domain, e.g. "rachita.cloudflareaccess.com", and the Access application's AUD tag.
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": "",

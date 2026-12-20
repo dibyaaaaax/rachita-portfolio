@@ -17,12 +17,8 @@ in this folder after `npx wrangler login`.
 
 ## 1. Database
 
-```bash
-npx wrangler d1 create portfolio
-```
-
-Copy the `database_id` it prints into `wrangler.jsonc` (replacing the zeros), then create the tables
-and load the six placeholder projects:
+Done: the database exists and its id is in `wrangler.jsonc`. Create the tables and load the six
+placeholder projects:
 
 ```bash
 npm run db:migrate
@@ -30,12 +26,12 @@ npm run db:migrate
 
 ## 2. R2 bucket
 
-1. In `wrangler.jsonc`, set `bucket_name` and `R2_BUCKET_NAME` to the bucket's real name
-   (R2 Object Storage > Overview).
-2. R2 Object Storage > Manage API tokens > Create API token: permission **Object Read & Write**,
+The bucket is `rach-portfolio` (already set in `wrangler.jsonc`).
+
+1. R2 Object Storage > Manage API tokens > Create API token: permission **Object Read & Write**,
    applied to this bucket only. Keep the Access Key ID and Secret Access Key, and note the account ID
    shown on the R2 overview page.
-3. The bucket > Settings > CORS policy > Add, so browsers can upload straight to it:
+2. The bucket > Settings > CORS policy > Add, so browsers can upload straight to it:
 
 ```json
 [
