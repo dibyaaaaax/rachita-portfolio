@@ -474,49 +474,13 @@ ol {
     grid-row: 2;
   }
 }
-main:has(.pwrap) + .contact,
-.pstub + .contact {
+main:has(.pwrap) + .contact {
   position: relative;
   z-index: 2;
 }
 
-/* ---------- placeholder project page ---------- */
-.pstub {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 120px var(--gut) 96px;
-}
-.pstub img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 4px;
-  margin-bottom: 32px;
-}
-.pstub h1 {
-  font-size: clamp(44px, 7vw, 96px);
-  font-weight: 800;
-  font-stretch: 62%;
-  line-height: 0.95;
-  margin-block: 10px 18px;
-}
-.pstub .meta {
-  justify-content: flex-start;
-}
-.pstub .note {
-  color: var(--dim);
-  margin-bottom: 28px;
-}
-.pstub > a {
-  display: inline-block;
-  padding: 10px 0;
-  font-weight: 600;
-}
-
 /* inner pages: the list scrolls under the header, so give it a ground */
-body:has(main > .pwrap:first-child) .top,
-body:has(.pstub) .top {
+body:has(main > .pwrap:first-child) .top {
   background: rgb(13 12 11 / 0.72);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -612,4 +576,240 @@ body:has(.aboutpage) .top {
 }
 .scene[data-href] {
   cursor: pointer;
+}
+
+/* ---------- project page: a row of films on white ---------- */
+body:has(.proj) {
+  --bg: #fff;
+  --ink: #111;
+  --dim: rgb(17 17 17 / 0.6);
+  --line: rgb(17 17 17 / 0.14);
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--ink);
+}
+body:has(.proj) .top {
+  background: rgb(255 255 255 / 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.proj {
+  /* film height for each zoom step; width follows at 16:9 */
+  --fh: min(48svh, 40vw);
+  --fw: calc(var(--fh) * 16 / 9);
+  --gap: 20px;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 88px 0 clamp(20px, 4svh, 40px);
+}
+.proj[data-zoom='1'] {
+  --fh: min(62svh, 46vw);
+}
+.proj[data-zoom='2'] {
+  --fh: min(76svh, 52vw);
+}
+.proj-head {
+  width: min(var(--fw), calc(100vw - 2 * var(--gut)));
+  margin-left: var(--gut);
+  padding-bottom: 20px;
+  transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.proj h1 {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+.proj-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 15px;
+  margin-top: 2px;
+}
+.pinfo-btn {
+  font: inherit;
+  color: var(--dim);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.pinfo-btn:hover,
+.info-open .pinfo-btn {
+  color: var(--ink);
+  font-weight: 700;
+}
+.proj-year {
+  font-weight: 700;
+  color: var(--dim);
+}
+.pinfo {
+  position: relative;
+  max-width: 470px;
+  padding-right: 36px;
+  margin-bottom: 28px;
+  animation: pinfo-in 0.35s ease both;
+}
+.pinfo p {
+  font-size: 13px;
+  line-height: 1.32;
+  text-align: justify;
+  hyphens: auto;
+}
+.pinfo-x {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.pinfo-x:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+@keyframes pinfo-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.strip {
+  display: flex;
+  gap: var(--gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 0 var(--gut);
+  margin: 0;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+.film {
+  position: relative;
+  flex: none;
+  width: var(--fw);
+  height: var(--fh);
+  background: #e9e7e3;
+  transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.film video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cap {
+  position: absolute;
+  inset: auto 0 14px;
+  text-align: center;
+  color: #fff;
+  font-size: 15px;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+/* room after the last film so it can line up with the title */
+.strip-end {
+  flex: none;
+  width: max(0px, calc(100vw - var(--fw) - 2 * var(--gut) - var(--gap)));
+}
+.pctl {
+  position: fixed;
+  right: 0;
+  bottom: clamp(20px, 4svh, 40px);
+  z-index: 10;
+  display: grid;
+  justify-items: center;
+  width: 60px;
+  padding: 8px 0;
+  background: #fff;
+  border-radius: 18px 0 0 18px;
+  box-shadow: 0 2px 18px rgb(0 0 0 / 0.12);
+}
+.pctl-count {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+}
+.pctl-count span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+}
+.pctl-now {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.pctl button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pctl button:hover:not(:disabled) {
+  background: rgb(17 17 17 / 0.06);
+}
+.pctl button:disabled {
+  color: rgb(17 17 17 / 0.25);
+  cursor: default;
+}
+.pctl hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+/* phones: the films stack and the page scrolls; no side control */
+@media (max-width: 700px) {
+  .proj {
+    justify-content: flex-start;
+    padding-top: 96px;
+  }
+  .proj-head {
+    width: auto;
+    margin-right: var(--gut);
+  }
+  .strip {
+    flex-direction: column;
+    overflow: visible;
+  }
+  .film {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .strip-end,
+  .pctl {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film,
+  .proj-head,
+  .pinfo {
+    transition: none;
+    animation: none;
+  }
 }

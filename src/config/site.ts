@@ -77,6 +77,18 @@ export type Project = {
   media?: string;
   video?: string;
   poster?: string;
+  /** Shown when "Info" is opened on the project page */
+  description?: string;
+  /** The project page's row of films, left to right. Each takes `media` or `video` like above. */
+  gallery?: GalleryItem[];
+};
+
+export type GalleryItem = {
+  media?: string;
+  video?: string;
+  poster?: string;
+  /** Short line shown over the bottom of the film, e.g. "[the journey]" */
+  caption?: string;
 };
 
 export const projects: Project[] = [
@@ -87,6 +99,29 @@ export const projects: Project[] = [
   { slug: 'project-five', title: 'Project five', year: '2023', category: 'Music video', media: 'homepage/2' },
   { slug: 'project-six', title: 'Project six', year: '2023', category: 'Wedding film', media: 'homepage/3' },
 ];
+
+/** Placeholder text until each project has its own description. */
+const placeholderDescription =
+  'A short description of the project goes here: who it was for, where it was shot, and what the film set out to do. ' +
+  'Add a line or two about the people in it, the crew, and anything worth knowing before watching. ' +
+  'This text is a placeholder and will be replaced with the real description for each project.';
+
+/** Placeholder row of films until each project has its own: four clips cycling the three loops in R2. */
+const loopFolders = ['homepage/1', 'homepage/2', 'homepage/3'];
+const placeholderCaptions = ['[the journey]', '[in search of rocks]', '[the city at dusk]', '[the last light]'];
+
+/** A project's row of films and its description, with placeholders filled in where missing. */
+export function projectPage(p: Project) {
+  const start = Math.max(0, loopFolders.indexOf(p.media ?? ''));
+  const gallery: GalleryItem[] =
+    p.gallery ??
+    placeholderCaptions.map((caption, i) => {
+      const media = loopFolders[(start + i) % loopFolders.length];
+      // the first loop already has its caption burned into the picture
+      return { media, caption: media === 'homepage/1' ? undefined : caption };
+    });
+  return { description: p.description ?? placeholderDescription, gallery };
+}
 
 /**
  * The landing page: one full-screen scroll scene per project, in the same order as `projects`.
