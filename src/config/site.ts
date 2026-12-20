@@ -1,8 +1,14 @@
 /**
- * Everything the landing page says and shows lives here.
- * Swap the placeholder text and media folders for the real ones; nothing else needs to change.
- * Later this file is replaced by data from Sanity (Home, Project and About documents).
+ * Site-wide text and settings live here. Projects and their videos and pictures come from the
+ * content database through /admin: each Publish writes content/site.json to R2, and the build
+ * downloads it (scripts/fetch-content.mjs). Until the first Publish, the placeholder projects
+ * below are used.
  */
+import { fromSnapshot, type Snapshot } from '../lib/content';
+
+const snapshotFiles = import.meta.glob<Snapshot>('../data/content.json', { eager: true, import: 'default' });
+const snapshot = Object.values(snapshotFiles)[0];
+const published = snapshot?.projects ? fromSnapshot(snapshot) : null;
 
 /**
  * Where videos and posters are served from: the R2 bucket's public address, no trailing slash.
@@ -81,17 +87,26 @@ export type Project = {
   description?: string;
   /** The project page's row of films, left to right. Each takes `media` or `video` like above. */
   gallery?: GalleryItem[];
+  /** Shown as a full-screen scene on the landing page (from the database; placeholders are all featured) */
+  featured?: boolean;
+  homeOrder?: number;
 };
 
 export type GalleryItem = {
   media?: string;
   video?: string;
   poster?: string;
+  /** A picture instead of a film: folder in R2 holding image-2400.webp, image-1200.webp and image-1200.jpg */
+  image?: string;
+  width?: number;
+  height?: number;
+  /** Picture description for screen readers */
+  alt?: string;
   /** Short line shown over the bottom of the film, e.g. "[the journey]" */
   caption?: string;
 };
 
-export const projects: Project[] = [
+const placeholderProjects: Project[] = [
   { slug: 'project-one', title: 'Project one', year: '2025', category: 'Documentary', tags: ['Travel'], media: 'homepage/1' },
   { slug: 'project-two', title: 'Project two', year: '2025', category: 'Short film', tags: ['Portrait'], media: 'homepage/2' },
   { slug: 'project-three', title: 'Project three', year: '2024', category: 'Documentary', tags: ['City'], media: 'homepage/3' },
@@ -99,6 +114,9 @@ export const projects: Project[] = [
   { slug: 'project-five', title: 'Project five', year: '2023', category: 'Music video', media: 'homepage/2' },
   { slug: 'project-six', title: 'Project six', year: '2023', category: 'Wedding film', media: 'homepage/3' },
 ];
+
+/** Every visible project, in Projects page order: from the last Publish, else the placeholders. */
+export const projects: Project[] = published ?? placeholderProjects;
 
 /** Placeholder text until each project has its own description. */
 const placeholderDescription =
@@ -127,7 +145,10 @@ export function projectPage(p: Project) {
  * The landing page: one full-screen scroll scene per project, in the same order as `projects`.
  * To feature only some, list them instead, e.g. [{ kind: 'project', project: 'project-two' }, ...].
  */
-export const scenes: Scene[] = projects.map((p) => ({ kind: 'project', project: p.slug }));
+export const scenes: Scene[] = (published ? projects.filter((p) => p.featured) : projects)
+  .slice()
+  .sort((a, b) => (a.homeOrder ?? 0) - (b.homeOrder ?? 0))
+  .map((p) => ({ kind: 'project', project: p.slug }));
 
 /** The landing scenes with their project's video, text and page link filled in. */
 export function resolvedScenes() {

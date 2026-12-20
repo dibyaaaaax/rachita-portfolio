@@ -7,14 +7,19 @@
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import { projects, projectPage, site } from '../../config/site';
-import { loop } from '../../lib/media';
+import { loop, picture } from '../../lib/media';
 
 export function getStaticPaths() {
   return projects.map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
 }
 const { project } = Astro.props;
 const { description, gallery } = projectPage(project);
-const films = gallery.map((g) => ({ ...g, ...loop(g) }));
+// Pictures and films share the row; a picture keeps its own shape, a film fills the 16:9 tile.
+const films = gallery.map((g) =>
+  g.image
+    ? { ...g, pic: picture(g.image), ratio: g.width && g.height ? g.width / g.height : 16 / 9 }
+    : { ...g, ...loop(g) }
+);
 ---
 
 <Base title={`${project.title} | ${site.name}`} description={description}>
@@ -38,20 +43,37 @@ const films = gallery.map((g) => ({ ...g, ...loop(g) }));
 
     <ol class="strip" data-lenis-prevent aria-label="Films">
       {
-        films.map((f, i) => (
-          <li class="film" data-film={i}>
-            <video
-              muted
-              loop
-              playsinline
-              disablepictureinpicture
-              preload="none"
-              poster={f.poster}
-              data-sources={JSON.stringify(f.sources)}
-            />
-            {f.caption && <p class="cap">{f.caption}</p>}
-          </li>
-        ))
+        films.map((f, i) =>
+          'pic' in f && f.pic ? (
+            <li class="film pic" data-film={i} style={`--ar: ${f.ratio.toFixed(4)}`}>
+              <picture>
+                <source type="image/webp" srcset={f.pic.webpSrcset} sizes="(max-width: 700px) 100vw, 76svh" />
+                <img
+                  src={f.pic.src}
+                  alt={f.alt ?? ''}
+                  width={f.width}
+                  height={f.height}
+                  loading={i < 2 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+              </picture>
+              {f.caption && <p class="cap">{f.caption}</p>}
+            </li>
+          ) : (
+            <li class="film" data-film={i}>
+              <video
+                muted
+                loop
+                playsinline
+                disablepictureinpicture
+                preload="none"
+                poster={'poster' in f ? f.poster : undefined}
+                data-sources={JSON.stringify('sources' in f ? f.sources : [])}
+              />
+              {f.caption && <p class="cap">{f.caption}</p>}
+            </li>
+          )
+        )
       }
       <li class="strip-end" aria-hidden="true"></li>
     </ol>
@@ -61,12 +83,12 @@ const films = gallery.map((g) => ({ ...g, ...loop(g) }));
         <span class="pctl-now" aria-label="Film">1</span>
         <span class="pctl-total" aria-label="of">{films.length}</span>
       </p>
-      <button type="button" data-step="-1" aria-label="Previous film">
+      <button type="button" data-step="-1" aria-label="Previous item">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
           ><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2" fill="none"></path></svg
         >
       </button>
-      <button type="button" data-step="1" aria-label="Next film">
+      <button type="button" data-step="1" aria-label="Next item">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
           ><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none"></path></svg
         >
@@ -96,7 +118,7 @@ const films = gallery.map((g) => ({ ...g, ...loop(g) }));
   const main = document.querySelector<HTMLElement>('.proj')!;
   const strip = main.querySelector<HTMLElement>('.strip')!;
   const films = [...strip.querySelectorAll<HTMLElement>('.film')];
-  const videos = films.map((f) => f.querySelector('video')!);
+  const videos = films.map((f) => f.querySelector('video')).filter((v): v is HTMLVideoElement => !!v);
   const now = main.querySelector<HTMLElement>('.pctl-now')!;
   const prev = main.querySelector<HTMLButtonElement>('[data-step="-1"]')!;
   const next = main.querySelector<HTMLButtonElement>('[data-step="1"]')!;
@@ -172,7 +194,8 @@ const films = gallery.map((g) => ({ ...g, ...loop(g) }));
   const seen = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
-        const v = e.target.querySelector('video')!;
+        const v = e.target.querySelector('video');
+        if (!v) continue; // pictures load themselves
         if (e.isIntersecting) prepare(v);
         setPlaying(v, e.isIntersecting);
       }

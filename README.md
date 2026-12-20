@@ -90,6 +90,9 @@ Compute > Workers & Pages > Create application > Import a repository, pick this 
 build command `npm run build`, deploy command `npx wrangler deploy`, then Save and Deploy.
 Every push to `main` redeploys. Node version comes from `.node-version`.
 
-## Next
+## Projects come from the content admin
 
-Projects grid and project pages, About page, Sanity CMS, contact form, deploy.
+Projects, their videos and pictures, their order and whether they show are managed at `/admin`
+(see [ADMIN.md](ADMIN.md) for setup). Publish writes `content/site.json` to R2;
+`npm run build` downloads it first (`scripts/fetch-content.mjs`). Until something is published,
+the placeholder projects in `src/config/site.ts` are used.

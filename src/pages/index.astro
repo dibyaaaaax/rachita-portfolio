@@ -7,7 +7,7 @@ import HomeProjects from '../components/HomeProjects.astro';
 import { loop } from '../lib/media';
 ---
 
-<Base preloadImage={loop(resolvedScenes()[0]).poster}>
+<Base preloadImage={resolvedScenes()[0] && loop(resolvedScenes()[0]).poster}>
   <Header />
   <main>
     <VideoScenes />

@@ -704,10 +704,19 @@ body:has(.proj) .top {
   background: #e9e7e3;
   transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.film video {
+.film video,
+.film img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* pictures keep their own shape: as tall as the films, as wide as their proportions */
+.film.pic {
+  width: calc(var(--fh) * var(--ar, 1.7778));
+}
+.film picture {
+  display: contents;
 }
 .cap {
   position: absolute;
@@ -799,6 +808,10 @@ body:has(.proj) .top {
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 9;
+  }
+  .film.pic {
+    width: 100%;
+    aspect-ratio: var(--ar, 16 / 9);
   }
   .strip-end,
   .pctl {

@@ -1,0 +1,1180 @@
+---
+/**
+ * Content admin: add and edit projects, upload videos and pictures, set the order, show or hide
+ * projects, and publish. Sits behind Cloudflare Access (login by email code); all data goes
+ * through /api/* on the site's Worker (worker/index.ts). Not linked from the site.
+ */
+import { site } from '../../config/site';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin | {site.name}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <header class="bar">
+      <h1>{site.name} <span>admin</span></h1>
+      <p class="usage" id="usage"></p>
+      <div class="pub">
+        <p id="pub-status" role="status"></p>
+        <button id="publish" class="primary" type="button">Publish</button>
+      </div>
+    </header>
+
+    <p class="notice" id="notice" role="alert" hidden></p>
+
+    <main class="layout">
+      <section class="side" aria-labelledby="projects-h">
+        <div class="side-head">
+          <h2 id="projects-h">Projects</h2>
+          <button id="new-project" type="button">New project</button>
+        </div>
+        <p class="hint">Drag rows to set the order on the Projects page. Hidden projects stay here but are left off the site.</p>
+        <ol class="plist" id="plist"></ol>
+
+        <h2 class="sub">Landing page order</h2>
+        <p class="hint">Projects with Home ticked get a full-screen scene, in this order.</p>
+        <ol class="plist home" id="homelist"></ol>
+      </section>
+
+      <section class="editor" id="editor" aria-live="polite">
+        <p class="empty">Pick a project on the left, or make a new one.</p>
+      </section>
+    </main>
+
+    <template id="row-tpl">
+      <li class="prow" draggable="true">
+        <span class="grip" aria-hidden="true">⋮⋮</span>
+        <button class="pick" type="button"><span class="t"></span><span class="m"></span></button>
+        <label class="sw" title="Show on the site"><input type="checkbox" class="vis" /><span>Show</span></label>
+        <label class="sw" title="Full-screen scene on the landing page"><input type="checkbox" class="feat" /><span>Home</span></label>
+        <span class="moves">
+          <button type="button" class="up" aria-label="Move up">↑</button>
+          <button type="button" class="down" aria-label="Move down">↓</button>
+        </span>
+      </li>
+    </template>
+
+    <style is:global>
+      :root {
+        --ink: #161514;
+        --muted: #6b6762;
+        --line: #e2dfda;
+        --bg: #f7f6f3;
+        --accent: #b4441e;
+        --ok: #2f7d4f;
+        --bad: #b42318;
+        font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        font-weight: 600;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 8px;
+        padding: 6px 12px;
+      }
+      button:hover:not(:disabled) {
+        border-color: #c9c4bc;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button.primary {
+        background: var(--ink);
+        color: #fff;
+        border-color: var(--ink);
+        padding: 8px 18px;
+      }
+      button.danger {
+        color: var(--bad);
+      }
+      input[type='text'],
+      input[type='number'],
+      select,
+      textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 10px;
+        background: #fff;
+      }
+      textarea {
+        min-height: 110px;
+        resize: vertical;
+      }
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 12px 24px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      .bar h1 {
+        font-size: 18px;
+      }
+      .bar h1 span {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .usage {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .pub {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .pub p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+        text-align: right;
+      }
+      .notice {
+        margin: 12px 24px 0;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: #fdecea;
+        color: var(--bad);
+      }
+      .notice.ok {
+        background: #e7f4ec;
+        color: var(--ok);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(340px, 420px) 1fr;
+        gap: 24px;
+        padding: 20px 24px 60px;
+        align-items: start;
+      }
+      .side,
+      .editor {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .side {
+        position: sticky;
+        top: 76px;
+        max-height: calc(100vh - 96px);
+        overflow: auto;
+      }
+      .side-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .sub {
+        margin-top: 24px;
+        font-size: 15px;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 6px 0 10px;
+      }
+      .plist {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 6px;
+      }
+      .prow {
+        display: grid;
+        grid-template-columns: 18px 1fr auto auto auto;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+      .prow.sel {
+        border-color: var(--ink);
+        box-shadow: inset 3px 0 0 var(--ink);
+      }
+      .prow.off .t {
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+      .prow.dragging {
+        opacity: 0.4;
+      }
+      .home .prow {
+        grid-template-columns: 18px 1fr auto;
+      }
+      .grip {
+        cursor: grab;
+        color: var(--muted);
+        letter-spacing: -3px;
+        user-select: none;
+      }
+      .pick {
+        border: 0;
+        padding: 2px 0;
+        background: none;
+        text-align: left;
+        display: grid;
+      }
+      .pick .t {
+        font-weight: 600;
+      }
+      .pick .m {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .sw {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .moves {
+        display: flex;
+        gap: 2px;
+      }
+      .moves button {
+        padding: 2px 6px;
+        font-size: 12px;
+      }
+      .editor .empty {
+        color: var(--muted);
+      }
+      .ehead {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .ehead h2 {
+        font-size: 20px;
+        margin-right: auto;
+      }
+      .ehead a {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .saved {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+      .fields label {
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .fields .wide {
+        grid-column: 1 / -1;
+      }
+      .fields .half {
+        grid-column: span 2;
+      }
+      .media-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 26px 0 8px;
+      }
+      .drop {
+        display: grid;
+        gap: 10px;
+        place-items: center;
+        padding: 22px;
+        border: 2px dashed var(--line);
+        border-radius: 12px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .drop.over {
+        border-color: var(--accent);
+        background: #fbf1ec;
+      }
+      .drop .opts {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .drop .opts input {
+        width: 90px;
+      }
+      .tiles {
+        list-style: none;
+        margin: 16px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      .tile {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fff;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .tile.dragging {
+        opacity: 0.4;
+      }
+      .thumb {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: #e9e7e3;
+        cursor: grab;
+      }
+      .thumb {
+        overflow: hidden;
+      }
+      .thumb img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .badge {
+        position: absolute;
+        left: 8px;
+        top: 8px;
+        padding: 2px 8px;
+        border-radius: 99px;
+        font-size: 12px;
+        background: rgb(0 0 0 / 0.65);
+        color: #fff;
+      }
+      .badge.failed {
+        background: var(--bad);
+      }
+      .badge.cover {
+        left: auto;
+        right: 8px;
+        background: var(--accent);
+      }
+      .bar-progress {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 4px;
+        background: var(--accent);
+      }
+      .tile .body {
+        display: grid;
+        gap: 6px;
+        padding: 10px;
+        font-size: 13px;
+      }
+      .tile .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .tile .row label {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        color: var(--muted);
+      }
+      .tile .row .moves {
+        margin-left: auto;
+      }
+      .tile .err {
+        color: var(--bad);
+      }
+      .tile .err a {
+        color: inherit;
+      }
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .side {
+          position: static;
+          max-height: none;
+        }
+        .fields {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+
+    <script>
+      type Media = {
+        id: string;
+        project_id: string;
+        kind: 'video' | 'image';
+        format: string;
+        r2_prefix: string;
+        status: 'uploading' | 'processing' | 'ready' | 'failed';
+        error: string | null;
+        caption: string | null;
+        alt: string | null;
+        in_gallery: boolean;
+        bytes: number | null;
+        sort_order: number;
+        /** set in the browser while a file is going up */
+        progress?: number;
+      };
+      type Project = {
+        id: string;
+        slug: string;
+        title: string;
+        year: number | null;
+        category: string | null;
+        tags: string[];
+        description: string | null;
+        cover_media_id: string | null;
+        sort_order: number;
+        featured: boolean;
+        home_order: number;
+        visible: boolean;
+        media: Media[];
+      };
+      type State = {
+        email: string;
+        media_base: string;
+        projects: Project[];
+        last_publish: { at: string; error: string | null } | null;
+        bytes_used: number;
+      };
+
+      const FREE_BYTES = 10 * 1024 ** 3;
+      const CATEGORIES = ['Documentary', 'Short film', 'Brand film', 'Music video', 'Wedding film'];
+      const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
+
+      let state: State;
+      let selected: string | null = new URLSearchParams(location.search).get('p');
+      const uploading = new Map<string, Media>(); // temporary tiles while files go up
+
+      // ------------------------------------------------------------ talking to the API
+
+      async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<T> {
+        const res = await fetch(`/api/${path}`, {
+          method,
+          headers: body ? { 'content-type': 'application/json' } : undefined,
+          body: body ? JSON.stringify(body) : undefined,
+          credentials: 'same-origin',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `The server answered ${res.status}.`);
+        return data as T;
+      }
+
+      function notice(msg: string, ok = false) {
+        const el = $('#notice');
+        el.textContent = msg;
+        el.classList.toggle('ok', ok);
+        el.hidden = !msg;
+        if (ok) setTimeout(() => el.textContent === msg && (el.hidden = true), 4000);
+      }
+
+      async function load() {
+        try {
+          state = await api<State>('state');
+        } catch (e) {
+          notice((e as Error).message);
+          return;
+        }
+        if (selected && !state.projects.some((p) => p.id === selected)) selected = null;
+        render();
+        schedulePoll();
+      }
+
+      // Videos being processed on GitHub: check back every few seconds.
+      let pollTimer: number | undefined;
+      function schedulePoll() {
+        clearTimeout(pollTimer);
+        if (state.projects.some((p) => p.media.some((m) => m.status === 'processing'))) pollTimer = window.setTimeout(load, 8000);
+      }
+
+      const project = (id: string | null) => state.projects.find((p) => p.id === id);
+
+      // ------------------------------------------------------------ header
+
+      function renderBar() {
+        const gb = (b: number) => (b / 1024 ** 3).toFixed(2);
+        $('#usage').textContent = `Signed in as ${state.email} · ${gb(state.bytes_used)} of ${gb(FREE_BYTES)} GB of free storage used`;
+        const lp = state.last_publish;
+        $('#pub-status').textContent = lp
+          ? lp.error
+            ? lp.error
+            : `Last published ${new Date(lp.at).toLocaleString()}. The site updates about two minutes after.`
+          : 'Not published yet. The site shows placeholder projects.';
+      }
+
+      // ------------------------------------------------------------ project lists
+
+      function makeSortable(list: HTMLElement, onDone: (ids: string[]) => void) {
+        let dragged: HTMLElement | null = null;
+        list.addEventListener('dragstart', (e) => {
+          dragged = (e.target as HTMLElement).closest('[data-id]');
+          dragged?.classList.add('dragging');
+          e.dataTransfer?.setData('text/plain', dragged?.dataset.id ?? '');
+        });
+        list.addEventListener('dragover', (e) => {
+          if (!dragged) return;
+          e.preventDefault();
+          const over = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+          if (!over || over === dragged || over.parentElement !== list) return;
+          const r = over.getBoundingClientRect();
+          const horizontal = getComputedStyle(list).display === 'grid' && list.classList.contains('tiles');
+          const after = horizontal ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+          list.insertBefore(dragged, after ? over.nextSibling : over);
+        });
+        list.addEventListener('dragend', () => {
+          if (!dragged) return;
+          dragged.classList.remove('dragging');
+          dragged = null;
+          onDone([...list.querySelectorAll<HTMLElement>(':scope > [data-id]')].map((li) => li.dataset.id!));
+        });
+      }
+
+      function move<T extends { id: string }>(items: T[], id: string, step: number) {
+        const ids = items.map((x) => x.id);
+        const i = ids.indexOf(id);
+        const j = i + step;
+        if (i < 0 || j < 0 || j >= ids.length) return null;
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        return ids;
+      }
+
+      async function saveProjectOrder(ids: string[]) {
+        ids.forEach((id, i) => (project(id)!.sort_order = i));
+        state.projects.sort((a, b) => a.sort_order - b.sort_order);
+        renderLists();
+        try {
+          await api('projects/order', 'POST', { ids });
+        } catch (e) {
+          notice((e as Error).message);
+          load();
+        }
+      }
+
+      async function saveHomeOrder(ids: string[]) {
+        ids.forEach((id, i) => (project(id)!.home_order = i));
+        renderLists();
+        try {
+          await api('projects/home-order', 'POST', { ids });
+        } catch (e) {
+          notice((e as Error).message);
+          load();
+        }
+      }
+
+      async function patchProject(id: string, patch: Partial<Project>) {
+        const p = project(id)!;
+        Object.assign(p, patch);
+        try {
+          const saved = await api<Project>(`projects/${id}`, 'PATCH', patch);
+          Object.assign(p, saved);
+          return true;
+        } catch (e) {
+          notice((e as Error).message);
+          load();
+          return false;
+        }
+      }
+
+      function renderLists() {
+        const tpl = $<HTMLTemplateElement>('#row-tpl');
+        const list = $('#plist');
+        list.replaceChildren(
+          ...state.projects.map((p) => {
+            const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+            li.dataset.id = p.id;
+            li.classList.toggle('sel', p.id === selected);
+            li.classList.toggle('off', !p.visible);
+            $('.t', li).textContent = p.title;
+            const ready = p.media.filter((m) => m.status === 'ready').length;
+            $('.m', li).textContent = `${p.year ?? ''} · ${p.media.length} file${p.media.length === 1 ? '' : 's'}${ready < p.media.length ? ` (${p.media.length - ready} not ready)` : ''}`;
+            const vis = $<HTMLInputElement>('.vis', li);
+            vis.checked = p.visible;
+            vis.addEventListener('change', async () => {
+              await patchProject(p.id, { visible: vis.checked });
+              renderLists();
+            });
+            const feat = $<HTMLInputElement>('.feat', li);
+            feat.checked = p.featured;
+            feat.addEventListener('change', async () => {
+              const featured = state.projects.filter((x) => x.featured);
+              await patchProject(p.id, { featured: feat.checked });
+              if (feat.checked) await saveHomeOrder([...featured.sort((a, b) => a.home_order - b.home_order).map((x) => x.id), p.id]);
+              renderLists();
+            });
+            $('.pick', li).addEventListener('click', () => select(p.id));
+            $('.up', li).addEventListener('click', () => {
+              const ids = move(state.projects, p.id, -1);
+              if (ids) saveProjectOrder(ids);
+            });
+            $('.down', li).addEventListener('click', () => {
+              const ids = move(state.projects, p.id, 1);
+              if (ids) saveProjectOrder(ids);
+            });
+            return li;
+          })
+        );
+
+        const featured = state.projects.filter((p) => p.featured).sort((a, b) => a.home_order - b.home_order);
+        const home = $('#homelist');
+        home.replaceChildren(
+          ...featured.map((p) => {
+            const li = document.createElement('li');
+            li.className = 'prow';
+            li.draggable = true;
+            li.dataset.id = p.id;
+            li.classList.toggle('off', !p.visible);
+            li.innerHTML = '<span class="grip" aria-hidden="true">⋮⋮</span><span class="pick"><span class="t"></span></span><span class="moves"><button type="button" class="up" aria-label="Move up">↑</button><button type="button" class="down" aria-label="Move down">↓</button></span>';
+            $('.t', li).textContent = p.title + (p.visible ? '' : ' (hidden)');
+            $('.up', li).addEventListener('click', () => {
+              const ids = move(featured, p.id, -1);
+              if (ids) saveHomeOrder(ids);
+            });
+            $('.down', li).addEventListener('click', () => {
+              const ids = move(featured, p.id, 1);
+              if (ids) saveHomeOrder(ids);
+            });
+            return li;
+          })
+        );
+        if (!featured.length) home.innerHTML = '<li class="hint">No project has Home ticked.</li>';
+      }
+
+      // ------------------------------------------------------------ editor
+
+      function select(id: string) {
+        selected = id;
+        history.replaceState(null, '', `?p=${id}`);
+        render();
+      }
+
+      function thumbUrl(m: Media) {
+        if (m.status !== 'ready') return '';
+        const dir = `${state.media_base.replace(/\/$/, '')}/${m.r2_prefix}`;
+        return m.kind === 'image' ? `${dir}/image-1200.webp` : `${dir}/poster.webp`;
+      }
+
+      function field(label: string, input: HTMLElement, cls = '') {
+        const l = document.createElement('label');
+        if (cls) l.className = cls;
+        l.append(label, input);
+        return l;
+      }
+
+      function renderEditor() {
+        const ed = $('#editor');
+        const p = project(selected);
+        if (!p) {
+          ed.innerHTML = '<p class="empty">Pick a project on the left, or make a new one.</p>';
+          return;
+        }
+        // Keep focus and typing intact when the editor is redrawn for the same project.
+        if (ed.dataset.id === p.id && ed.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.key) {
+          renderTiles(p);
+          return;
+        }
+        ed.dataset.id = p.id;
+        ed.innerHTML = '';
+
+        const head = document.createElement('div');
+        head.className = 'ehead';
+        const h = document.createElement('h2');
+        h.textContent = p.title;
+        const saved = document.createElement('span');
+        saved.className = 'saved';
+        const view = document.createElement('a');
+        view.href = `/projects/${p.slug}/`;
+        view.target = '_blank';
+        view.textContent = `/projects/${p.slug}/`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'danger';
+        del.textContent = 'Delete project';
+        del.addEventListener('click', async () => {
+          if (!confirm(`Delete "${p.title}" and all its videos and pictures? This cannot be undone.`)) return;
+          try {
+            await api(`projects/${p.id}`, 'DELETE');
+            selected = null;
+            history.replaceState(null, '', location.pathname);
+            load();
+          } catch (e) {
+            notice((e as Error).message);
+          }
+        });
+        head.append(h, saved, view, del);
+
+        const fields = document.createElement('div');
+        fields.className = 'fields';
+        const text = (key: keyof Project, value: string, type = 'text') => {
+          const i = document.createElement('input');
+          i.type = type;
+          i.value = value;
+          i.dataset.key = key;
+          return i;
+        };
+        const title = text('title', p.title);
+        const slug = text('slug', p.slug);
+        const year = text('year', String(p.year ?? ''), 'number');
+        const cat = text('category', p.category ?? '');
+        cat.setAttribute('list', 'cats');
+        const dl = document.createElement('datalist');
+        dl.id = 'cats';
+        dl.innerHTML = CATEGORIES.map((c) => `<option value="${c}"></option>`).join('');
+        const tags = text('tags', p.tags.join(', '));
+        const desc = document.createElement('textarea');
+        desc.value = p.description ?? '';
+        desc.dataset.key = 'description';
+        fields.append(
+          field('Title', title, 'half'),
+          field('Page address', slug),
+          field('Year', year),
+          field('Category', cat),
+          field('Tags, separated by commas', tags, 'half'),
+          dl,
+          field('Description (shown under Info)', desc, 'wide')
+        );
+
+        // Save each field shortly after typing stops.
+        let timer: number | undefined;
+        const save = async (el: HTMLInputElement | HTMLTextAreaElement) => {
+          const key = el.dataset.key as keyof Project;
+          let value: unknown = el.value;
+          if (key === 'tags') value = el.value.split(',').map((s) => s.trim()).filter(Boolean);
+          saved.textContent = 'Saving…';
+          const ok = await patchProject(p.id, { [key]: value } as Partial<Project>);
+          saved.textContent = ok ? 'Saved' : '';
+          if (ok && (key === 'title' || key === 'slug')) {
+            h.textContent = p.title;
+            slug.value = p.slug;
+            view.href = `/projects/${p.slug}/`;
+            view.textContent = `/projects/${p.slug}/`;
+            renderLists();
+          }
+        };
+        fields.addEventListener('input', (e) => {
+          const el = e.target as HTMLInputElement;
+          if (!el.dataset.key || el.dataset.key === 'slug') return;
+          clearTimeout(timer);
+          saved.textContent = '';
+          timer = window.setTimeout(() => save(el), 700);
+        });
+        slug.addEventListener('change', () => save(slug));
+
+        // Media
+        const mhead = document.createElement('div');
+        mhead.className = 'media-head';
+        mhead.innerHTML = '<h3>Videos and pictures</h3><span class="hint">Drag tiles to set the order of the row on the project page.</span>';
+
+        const drop = document.createElement('div');
+        drop.className = 'drop';
+        drop.innerHTML = `
+          <p><strong>Drop videos or pictures here</strong>, or <button type="button" class="choose">choose files</button></p>
+          <div class="opts">
+            <span>For videos:</span>
+            <label>start at <input type="text" class="start" value="0" aria-label="Start time, seconds or mm:ss" /></label>
+            <label>length <input type="number" class="secs" value="12" min="2" max="60" aria-label="Length in seconds" /> s</label>
+          </div>
+          <p class="hint">Videos: MP4 or MOV up to 5 GB, turned into light muted loops in a few minutes. Pictures: JPG, PNG or WebP, resized here before upload.</p>`;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = true;
+        input.accept = 'video/*,image/jpeg,image/png,image/webp';
+        input.hidden = true;
+        drop.append(input);
+        $('.choose', drop).addEventListener('click', () => input.click());
+        const opts = () => ({ start: $<HTMLInputElement>('.start', drop).value.trim() || '0', seconds: Number($<HTMLInputElement>('.secs', drop).value) || 12 });
+        input.addEventListener('change', () => {
+          uploadFiles(p, [...(input.files ?? [])], opts());
+          input.value = '';
+        });
+        drop.addEventListener('dragover', (e) => {
+          if (!e.dataTransfer?.types.includes('Files')) return;
+          e.preventDefault();
+          drop.classList.add('over');
+        });
+        drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+        drop.addEventListener('drop', (e) => {
+          e.preventDefault();
+          drop.classList.remove('over');
+          uploadFiles(p, [...(e.dataTransfer?.files ?? [])], opts());
+        });
+
+        const tiles = document.createElement('ol');
+        tiles.className = 'tiles';
+        tiles.id = 'tiles';
+        makeSortable(tiles, async (ids) => {
+          const real = ids.filter((id) => p.media.some((m) => m.id === id));
+          real.forEach((id, i) => (p.media.find((m) => m.id === id)!.sort_order = i));
+          p.media.sort((a, b) => a.sort_order - b.sort_order);
+          try {
+            await api(`projects/${p.id}/media-order`, 'POST', { ids: real });
+          } catch (e) {
+            notice((e as Error).message);
+            load();
+          }
+        });
+
+        ed.append(head, fields, mhead, drop, tiles);
+        renderTiles(p);
+      }
+
+      function renderTiles(p: Project) {
+        const tiles = document.getElementById('tiles');
+        if (!tiles) return;
+        const items = [...p.media, ...[...uploading.values()].filter((m) => m.project_id === p.id)];
+        if (!items.length) {
+          tiles.innerHTML = '<li class="hint">No videos or pictures yet. A visible project needs at least one ready video for its cover.</li>';
+          return;
+        }
+        tiles.replaceChildren(
+          ...items.map((m) => {
+            const li = document.createElement('li');
+            li.className = 'tile';
+            li.dataset.id = m.id;
+            const temp = uploading.has(m.id);
+            li.draggable = !temp;
+
+            const thumb = document.createElement('div');
+            thumb.className = 'thumb';
+            const src = thumbUrl(m);
+            if (src) {
+              const img = document.createElement('img');
+              img.src = src;
+              img.alt = '';
+              img.loading = 'lazy';
+              thumb.append(img);
+            }
+            const badge = document.createElement('span');
+            badge.className = `badge ${m.status}`;
+            badge.textContent =
+              m.status === 'uploading'
+                ? `Uploading ${Math.round((m.progress ?? 0) * 100)}%`
+                : m.status === 'processing'
+                  ? 'Processing…'
+                  : m.status === 'failed'
+                    ? 'Failed'
+                    : m.kind === 'video'
+                      ? 'Video'
+                      : 'Picture';
+            thumb.append(badge);
+            if (p.cover_media_id === m.id) {
+              const c = document.createElement('span');
+              c.className = 'badge cover';
+              c.textContent = 'Cover';
+              thumb.append(c);
+            }
+            if (m.status === 'uploading') {
+              const bar = document.createElement('span');
+              bar.className = 'bar-progress';
+              bar.style.width = `${Math.round((m.progress ?? 0) * 100)}%`;
+              thumb.append(bar);
+            }
+
+            const body = document.createElement('div');
+            body.className = 'body';
+            if (m.error) {
+              const err = document.createElement('p');
+              err.className = 'err';
+              const link = m.error.match(/https:\/\/github\.com\/\S+/)?.[0];
+              err.textContent = link ? m.error.replace(link, '') : m.error;
+              if (link) {
+                const a = document.createElement('a');
+                a.href = link;
+                a.target = '_blank';
+                a.textContent = 'see the log';
+                err.append(a);
+              }
+              body.append(err);
+            }
+            if (!temp) {
+              const cap = document.createElement('input');
+              cap.type = 'text';
+              cap.placeholder = 'Caption, e.g. [the journey]';
+              cap.value = m.caption ?? '';
+              cap.addEventListener('change', () => patchMedia(m, { caption: cap.value || null }));
+              body.append(cap);
+              if (m.kind === 'image') {
+                const alt = document.createElement('input');
+                alt.type = 'text';
+                alt.placeholder = 'What the picture shows (for screen readers)';
+                alt.value = m.alt ?? '';
+                alt.addEventListener('change', () => patchMedia(m, { alt: alt.value || null }));
+                body.append(alt);
+              }
+              const row = document.createElement('div');
+              row.className = 'row';
+              const inRow = document.createElement('label');
+              inRow.innerHTML = '<input type="checkbox" /> In the row';
+              const cb = $<HTMLInputElement>('input', inRow);
+              cb.checked = m.in_gallery;
+              cb.addEventListener('change', () => patchMedia(m, { in_gallery: cb.checked }));
+              row.append(inRow);
+              if (m.kind === 'video' && p.cover_media_id !== m.id) {
+                const cover = document.createElement('button');
+                cover.type = 'button';
+                cover.textContent = 'Make cover';
+                cover.addEventListener('click', async () => {
+                  await patchProject(p.id, { cover_media_id: m.id });
+                  renderTiles(p);
+                });
+                row.append(cover);
+              }
+              if (m.status === 'failed' && m.kind === 'video') {
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.textContent = 'Retry';
+                retry.addEventListener('click', async () => {
+                  try {
+                    Object.assign(m, await api<Media>(`media/${m.id}/retry`, 'POST'));
+                    renderTiles(p);
+                    schedulePoll();
+                  } catch (e) {
+                    notice((e as Error).message);
+                  }
+                });
+                row.append(retry);
+              }
+              const remove = document.createElement('button');
+              remove.type = 'button';
+              remove.className = 'danger';
+              remove.textContent = 'Delete';
+              remove.addEventListener('click', async () => {
+                if (!confirm('Delete this file from the project? This cannot be undone.')) return;
+                try {
+                  await api(`media/${m.id}`, 'DELETE');
+                  load();
+                } catch (e) {
+                  notice((e as Error).message);
+                }
+              });
+              row.append(remove);
+              const moves = document.createElement('span');
+              moves.className = 'moves';
+              moves.innerHTML = '<button type="button" aria-label="Move earlier">←</button><button type="button" aria-label="Move later">→</button>';
+              const [l, r] = moves.querySelectorAll('button');
+              const step = async (s: number) => {
+                const ids = move(p.media, m.id, s);
+                if (!ids) return;
+                ids.forEach((id, i) => (p.media.find((x) => x.id === id)!.sort_order = i));
+                p.media.sort((a, b) => a.sort_order - b.sort_order);
+                renderTiles(p);
+                await api(`projects/${p.id}/media-order`, 'POST', { ids }).catch((e) => notice(e.message));
+              };
+              l.addEventListener('click', () => step(-1));
+              r.addEventListener('click', () => step(1));
+              row.append(moves);
+              body.append(row);
+            }
+            li.append(thumb, body);
+            return li;
+          })
+        );
+      }
+
+      async function patchMedia(m: Media, patch: Partial<Media>) {
+        Object.assign(m, patch);
+        try {
+          await api(`media/${m.id}`, 'PATCH', patch);
+        } catch (e) {
+          notice((e as Error).message);
+        }
+      }
+
+      // ------------------------------------------------------------ uploads
+
+      /** Scales a picture so its long side is at most `max`, and encodes it. */
+      async function resized(bmp: ImageBitmap, max: number, type: string, quality: number) {
+        const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bmp.width * scale);
+        canvas.height = Math.round(bmp.height * scale);
+        const ctx = canvas.getContext('2d')!;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, type, quality));
+        if (!blob || blob.type !== type) throw new Error(`This browser cannot save ${type} pictures. Try Chrome, Edge or Firefox.`);
+        return blob;
+      }
+
+      function put(url: string, headers: Record<string, string>, blob: Blob, onProgress: (f: number) => void) {
+        return new Promise<void>((ok, fail) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('PUT', url);
+          for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+          xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+          xhr.onload = () => (xhr.status < 300 ? ok() : fail(new Error(`Upload refused (${xhr.status}). Check the bucket's CORS rule.`)));
+          xhr.onerror = () => fail(new Error('Upload failed. Check the connection, and the bucket’s CORS rule.'));
+          xhr.send(blob);
+        });
+      }
+
+      async function uploadFiles(p: Project, files: File[], opts: { start: string; seconds: number }) {
+        for (const file of files) {
+          const isVideo = file.type.startsWith('video/');
+          const isImage = /^image\/(jpeg|png|webp)$/.test(file.type);
+          if (!isVideo && !isImage) {
+            notice(`${file.name}: only videos and JPG, PNG or WebP pictures can be uploaded${/heic|heif/i.test(file.name) ? ' (convert HEIC photos to JPG first)' : ''}.`);
+            continue;
+          }
+          const tempId = `tmp-${Math.random().toString(36).slice(2)}`;
+          const temp: Media = {
+            id: tempId,
+            project_id: p.id,
+            kind: isVideo ? 'video' : 'image',
+            format: '',
+            r2_prefix: '',
+            status: 'uploading',
+            error: null,
+            caption: null,
+            alt: null,
+            in_gallery: true,
+            bytes: null,
+            sort_order: 1e9,
+            progress: 0,
+          };
+          uploading.set(tempId, temp);
+          renderTiles(p);
+          const progress = (f: number) => {
+            temp.progress = f;
+            const badge = document.querySelector(`[data-id="${tempId}"] .badge`);
+            const bar = document.querySelector<HTMLElement>(`[data-id="${tempId}"] .bar-progress`);
+            if (badge) badge.textContent = `Uploading ${Math.round(f * 100)}%`;
+            if (bar) bar.style.width = `${Math.round(f * 100)}%`;
+          };
+          try {
+            let id: string;
+            if (isImage) {
+              const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+              const blobs: Record<string, Blob> = {
+                'image-2400.webp': await resized(bmp, 2400, 'image/webp', 0.82),
+                'image-1200.webp': await resized(bmp, 1200, 'image/webp', 0.8),
+                'image-1200.jpg': await resized(bmp, 1200, 'image/jpeg', 0.82),
+              };
+              const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+              const start = await api<{ id: string; uploads: { file: string; url: string; headers: Record<string, string> }[] }>('uploads', 'POST', {
+                project_id: p.id,
+                kind: 'image',
+                width: Math.round(bmp.width * scale),
+                height: Math.round(bmp.height * scale),
+              });
+              id = start.id;
+              const total = Object.values(blobs).reduce((n, b) => n + b.size, 0);
+              let done = 0;
+              for (const u of start.uploads) {
+                const b = blobs[u.file];
+                await put(u.url, u.headers, b, (f) => progress((done + f * b.size) / total));
+                done += b.size;
+              }
+            } else {
+              const start = await api<{ id: string; uploads: { url: string; headers: Record<string, string> }[] }>('uploads', 'POST', {
+                project_id: p.id,
+                kind: 'video',
+                filename: file.name,
+                content_type: file.type || 'video/mp4',
+                size: file.size,
+                clip_start: opts.start,
+                clip_seconds: opts.seconds,
+              });
+              id = start.id;
+              await put(start.uploads[0].url, start.uploads[0].headers, file, progress);
+            }
+            await api(`media/${id}/uploaded`, 'POST');
+          } catch (e) {
+            notice(`${file.name}: ${(e as Error).message}`);
+          } finally {
+            uploading.delete(tempId);
+          }
+          await load();
+        }
+      }
+
+      // ------------------------------------------------------------ new project, publish
+
+      $('#new-project').addEventListener('click', async () => {
+        const title = prompt('Project title');
+        if (!title?.trim()) return;
+        try {
+          const p = await api<Project>('projects', 'POST', { title: title.trim() });
+          selected = p.id;
+          await load();
+          select(p.id);
+        } catch (e) {
+          notice((e as Error).message);
+        }
+      });
+
+      $('#publish').addEventListener('click', async () => {
+        const btn = $<HTMLButtonElement>('#publish');
+        btn.disabled = true;
+        btn.textContent = 'Publishing…';
+        try {
+          const r = await api<{ ok: boolean; error: string | null; projects: number }>('publish', 'POST');
+          if (r.ok) notice(`Published ${r.projects} projects. The site rebuilds now and updates in about two minutes.`, true);
+          else notice(r.error ?? 'Publish did not finish.');
+        } catch (e) {
+          notice((e as Error).message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Publish';
+          load();
+        }
+      });
+
+      function render() {
+        renderBar();
+        renderLists();
+        renderEditor();
+      }
+
+      makeSortable($('#plist'), saveProjectOrder);
+      makeSortable($('#homelist'), saveHomeOrder);
+      load();
+    </script>
+  </body>
+</html>

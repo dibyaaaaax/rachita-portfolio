@@ -5,3 +5,6 @@ dist/
 .DS_Store
 preview/
 media-out/
+src/data/
+.wrangler/
+.dev.vars
