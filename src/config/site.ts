@@ -123,15 +123,24 @@ function bucketGallery(folder: string, files: string[], ratio = '16 / 9', photoR
 
 const placeholderProjects: Project[] = [
   {
-    slug: 'project-one', title: 'Project one', year: '2025', category: 'Documentary', tags: ['Travel'], media: 'homepage/1',
+    slug: 'the-last-kingdom-of-lo', title: 'The Last Kingdom of Lo', year: '2022', category: 'Travel', tags: ['Nepal'],
+    description:
+      "Upper Mustang, once the Kingdom of Lo, sits in the rain shadow of the Himalaya, a high desert of eroded cliffs, ochre canyons and wind-cut ridgelines. Cut off from outside visitors until 1992, it has kept much of its Tibetan Buddhist culture intact. Walled settlements, cave monasteries and whitewashed chortens line the old trade route to Tibet. Life here follows the seasons. Families grow barley and buckwheat in narrow irrigated fields, herd goats and yaks, and many leave for lower altitudes when winter closes the passes. This series documents the terrain and the people who have shaped their lives around it, from the elders who maintain the monasteries to the children walking between villages. It looks at a place where the landscape sets the terms of daily life.",
+    media: 'homepage/1',
     gallery: bucketGallery('projects/1', ['1.mov', '2.mov', '3.mov', '4.mov', '5.mov', '6.mov', '7.mov']),
   },
   {
-    slug: 'project-two', title: 'Project two', year: '2025', category: 'Short film', tags: ['Portrait'], media: 'homepage/2',
+    slug: 'the-hour-the-river-wakes', title: 'The Hour the River Wakes', year: '2025', category: 'Culture', tags: ['India'],
+    description:
+      "At five in the morning, the banks of the Maheshwar River are already busy. Before the light is full, people arrive to bathe, wash clothes, collect water and prepare offerings. This series documents that early hour, when ordinary chores and worship happen side by side. Nothing is staged. The videos follow the quiet rhythm of a community starting its day, and show how closely daily life and faith are tied to the water.",
+    media: 'homepage/2',
     gallery: bucketGallery('projects/2', ['1.mov', '2.mov', '3.mov', '4.mov', '5.mov', '6.mov', '7.mov', '8.mov'], '3 / 2'),
   },
   {
-    slug: 'project-three', title: 'Project three', year: '2024', category: 'Documentary', tags: ['City'], media: 'homepage/3',
+    slug: 'silently-observing', title: 'Silently Observing', year: '2026', category: 'Craft & Heritage', tags: ['Nepal'],
+    description:
+      "Silently Observing is a quiet portrait of Bhaktapur, the medieval city on the eastern edge of the Kathmandu Valley. The film moves through courtyards and narrow lanes, where daily life continues around centuries-old architecture. Potters, shopkeepers and neighbours go about their routines in spaces that have changed little in generations. Among the crafts that sustain the city is handmade Nepali paper, produced at the Peacock Shop. The film does not narrate or intervene. It simply watches, and shows how closely the work of the hands is tied to the place that holds it.",
+    media: 'homepage/3',
     gallery: bucketGallery(
       'projects/3',
       ['1.mov', '2.mov', '3.mov', '4.mov', '5.jpg', '6.mov', '7.jpg', '8.mov', '9.jpg'],
