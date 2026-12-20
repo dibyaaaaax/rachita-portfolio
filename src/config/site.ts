@@ -147,9 +147,6 @@ const placeholderProjects: Project[] = [
       '3 / 2'
     ),
   },
-  { slug: 'project-four', title: 'Project four', year: '2024', category: 'Brand film', media: 'homepage/1' },
-  { slug: 'project-five', title: 'Project five', year: '2023', category: 'Music video', media: 'homepage/2' },
-  { slug: 'project-six', title: 'Project six', year: '2023', category: 'Wedding film', media: 'homepage/3' },
 ];
 
 /** Every visible project, in Projects page order: from the last Publish, else the placeholders. */
