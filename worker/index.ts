@@ -408,6 +408,14 @@ async function api(req: Request, env: Env): Promise<Response> {
 
   if (path === '/hooks/processed' && method === 'POST') return processedHook(req, env);
 
+  // What the public site is built from: visible projects straight from the database.
+  // scripts/fetch-content.mjs downloads this before each build.
+  if (path === '/content.json' && method === 'GET') {
+    return new Response(JSON.stringify(buildSnapshot(await listAll(env))), {
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    });
+  }
+
   if (!path.startsWith('/api/')) return env.ASSETS.fetch(req);
   const email = await requireAdmin(req, env);
   const body = method === 'GET' || method === 'DELETE' ? {} : (((await req.json().catch(() => ({}))) ?? {}) as Row);

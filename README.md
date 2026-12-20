@@ -99,7 +99,9 @@ Every push to `main` redeploys. Node version comes from `.node-version`.
 
 ## Projects come from the content admin
 
-Projects, their videos and pictures, their order and whether they show are managed at `/admin`
-(see [ADMIN.md](ADMIN.md) for setup). Publish writes `content/site.json` to R2;
-`npm run build` downloads it first (`scripts/fetch-content.mjs`). Until something is published,
-the placeholder projects in `src/config/site.ts` are used.
+Projects, their videos and pictures, their order and whether they show live in the D1 database
+and are managed at `/admin` (see [ADMIN.md](ADMIN.md) for setup). The live Worker serves the
+visible projects at `/content.json`, straight from the database, and `npm run build` downloads it
+first (`scripts/fetch-content.mjs`), so every build shows the database as it is. Publish in
+/admin triggers that build. Until the database is reachable, the projects in `src/config/site.ts`
+are used.

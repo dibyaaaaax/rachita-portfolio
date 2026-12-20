@@ -9,7 +9,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // Only these addresses reach the Worker; every other page is served straight from dist/.
-    "run_worker_first": ["/api/*", "/hooks/*"]
+    "run_worker_first": ["/api/*", "/hooks/*", "/content.json"]
   },
   "d1_databases": [
     {

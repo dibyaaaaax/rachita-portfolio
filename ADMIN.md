@@ -11,18 +11,17 @@ Admin page ──► Worker API (/api/*) ──► D1 database (projects, media)
 R2: uploads/<id>/source.mov
 ```
 
-Until these steps are done, the site keeps showing the placeholder projects in `src/config/site.ts`.
+The site is built from the database: the live Worker serves the visible projects at
+`/content.json` and every build reads it. Until these steps are done, the site uses the projects
+in `src/config/site.ts`.
 Every step is in the Cloudflare dashboard (dash.cloudflare.com) or GitHub, plus a few commands run
 in this folder after `npx wrangler login`.
 
 ## 1. Database
 
-Done: the database exists and its id is in `wrangler.jsonc`. Create the tables and load the six
-placeholder projects:
-
-```bash
-npm run db:migrate
-```
+Done: the database exists and its id is in `wrangler.jsonc`. To create the tables and load the
+starting projects, either run `npm run db:migrate`, or paste `setup/d1-console.sql` into
+Storage & Databases > D1 > portfolio > Console (it has no comments, which the Console rejects).
 
 ## 2. R2 bucket
 
