@@ -59,9 +59,9 @@ export const site = {
     { label: 'Vimeo', href: 'https://vimeo.com/' },
     { label: 'YouTube', href: 'https://youtube.com/' },
   ],
-  /** Header links. Works shows only with the scenes landing page (it opens the list in place there). */
+  /** Header links. Works goes to the Works list (the home page while LANDING is 'works'). */
   nav: [
-    ...(LANDING === 'scenes' ? [{ label: 'Works', href: worksHref }] : []),
+    { label: 'Works', href: worksHref },
     { label: 'About', href: '/about/' },
   ],
   intro: {
