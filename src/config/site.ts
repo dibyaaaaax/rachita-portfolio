@@ -53,7 +53,7 @@ export const site = {
   location: 'Based in India, filming anywhere',
   description:
     'Rachita is a filmmaker and videographer making brand films, short films, music videos and weddings.',
-  email: 'hello@example.com',
+  email: 'rachitasulabh@gmail.com',
   social: [
     { label: 'Instagram', href: 'https://instagram.com/' },
     { label: 'Vimeo', href: 'https://vimeo.com/' },
@@ -69,6 +69,13 @@ export const site = {
     line: 'Films for brands, artists and people who want their story told with care.',
   },
   about: {
+    /** The About page's bio, one string per paragraph */
+    bio: [
+      'Born and raised in Nepal, Rachita Sulabh is an architect and visual storyteller working across Nepal and India. Growing up in Kathmandu, Nepal and later living in different parts of India like Delhi, Mumbai and Auroville, she has always been fascinated by different cultures and ways of living. She explores the relationship between cultural identity and the built environment.',
+      'Her work centres on the quiet observation of daily life, isolating moments where time feels still. Through the unforced details of the everyday, she documents the small, ordinary moments that are common to human experiences.',
+    ],
+    /** Full-screen picture behind the About page (in public/) */
+    background: { webp: '/about/bg.webp', jpg: '/about/bg.jpg', alt: 'Rachita looking out over the hills and snow peaks of Upper Mustang' },
     statement:
       'I shoot and edit films that feel lived in: brand stories, short fiction, music videos and weddings. I work as a one-person crew or lead a small team, from first idea to final grade.',
     services: ['Direction', 'Cinematography', 'Editing', 'Colour grading', 'Drone', 'Wedding films'],

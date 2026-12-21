@@ -1,23 +1,25 @@
 ---
 import { site } from '../config/site';
+const { bio, background } = site.about;
 ---
 
-<section class="about band" id="about">
-  <div class="wrap">
-    <h2 class="label">About</h2>
-    <p class="statement">{site.about.statement}</p>
-    <ul class="services" aria-label="Services">
-      {site.about.services.map((s) => <li>{s}</li>)}
-    </ul>
-    {
-      site.clients.length > 0 && (
-        <div class="clients">
-          <h3 class="label">Clients</h3>
-          <ul>
-            {site.clients.map((c) => <li>{c}</li>)}
-          </ul>
-        </div>
-      )
-    }
+<section class="aboutview" id="about">
+  <picture class="aboutbg">
+    <source srcset={background.webp} type="image/webp" />
+    <img src={background.jpg} alt={background.alt} fetchpriority="high" decoding="async" />
+  </picture>
+
+  <div class="aboutcols">
+    <div class="aboutrow">
+      <h1 class="aboutlabel">Bio</h1>
+      <div class="abouttext">
+        {bio.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+
+    <div class="aboutrow aboutcontact" id="contact">
+      <h2 class="aboutlabel">Contact</h2>
+      <a class="aboutmail" href={`mailto:${site.email}`}>{site.email}</a>
+    </div>
   </div>
 </section>
