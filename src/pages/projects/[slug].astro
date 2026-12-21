@@ -180,13 +180,8 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
     { passive: false }
   );
 
-  // ---- zoom: film height steps, keeping the current film first ----
-  function zoom(step: number) {
-    const z = Math.max(0, Math.min(ZOOMS - 1, Number(main.dataset.zoom) + step));
-    main.dataset.zoom = String(z);
-    zoomIn.disabled = z === ZOOMS - 1;
-    zoomOut.disabled = z === 0;
-    // the films resize over 0.4s: keep the current one lined up with the title all the way
+  // The films resize over 0.4s (zoom, Info): keep the current one lined up with the title all the way.
+  function holdCurrent() {
     const keep = current;
     const until = performance.now() + 500;
     steering = true;
@@ -195,6 +190,27 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
       if (performance.now() < until) requestAnimationFrame(hold);
     };
     hold();
+  }
+
+  // ---- fit: the page is one screen tall; films get whatever height the title (and Info) leave ----
+  const head = main.querySelector<HTMLElement>('.proj-head')!;
+  function fit() {
+    if (phone.matches) return main.style.removeProperty('--fit');
+    const cs = getComputedStyle(main);
+    const room = innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - head.offsetHeight;
+    main.style.setProperty('--fit', `${Math.max(120, Math.floor(room))}px`);
+  }
+  new ResizeObserver(fit).observe(head);
+  addEventListener('resize', fit);
+  fit();
+
+  // ---- zoom: film height steps, keeping the current film first ----
+  function zoom(step: number) {
+    const z = Math.max(0, Math.min(ZOOMS - 1, Number(main.dataset.zoom) + step));
+    main.dataset.zoom = String(z);
+    zoomIn.disabled = z === ZOOMS - 1;
+    zoomOut.disabled = z === 0;
+    holdCurrent();
   }
   zoomIn.addEventListener('click', () => zoom(1));
   zoomOut.addEventListener('click', () => zoom(-1));
@@ -265,6 +281,8 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
     info.hidden = !open;
     infoBtn.setAttribute('aria-expanded', String(open));
     main.classList.toggle('info-open', open);
+    fit();
+    holdCurrent();
   }
   infoBtn.addEventListener('click', () => setInfo(info.hidden));
   info.querySelector('.pinfo-x')!.addEventListener('click', () => {
