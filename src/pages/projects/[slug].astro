@@ -1,8 +1,9 @@
 ---
 /**
- * Project page: the title, an Info toggle, a sound toggle and the year above a horizontal row of
- * films with captions. Only the current film (the one lined up with the title) plays, with sound;
- * the rest wait paused on their first frame. One scroll of the wheel or trackpad steps to the next
+ * Project page: the title, an Info toggle and the year above a horizontal row of films with
+ * captions. The page opens with every film paused and "Play" over the first one; clicking it starts
+ * that film with sound, and from then on each film plays with sound as it becomes current. Only the
+ * current film (the one lined up with the title) plays; the rest wait paused on their first frame. One scroll of the wheel or trackpad steps to the next
  * film, which slides into first place and starts playing. A control on the right edge shows the
  * current film, steps to the previous or next one, and zooms the row in or out. On phones the films
  * stack and the one in the middle of the screen plays. "Info" opens the description above the title.
@@ -40,10 +41,7 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
       </div>
       <h1>{project.title}</h1>
       <div class="proj-sub">
-        <span class="proj-btns">
-          <button class="pinfo-btn" type="button" aria-expanded="false" aria-controls="pinfo">Info</button>
-          <button class="sound-btn" type="button" aria-pressed="false">Sound off</button>
-        </span>
+        <button class="pinfo-btn" type="button" aria-expanded="false" aria-controls="pinfo">Info</button>
         <span class="proj-year">{project.year}</span>
       </div>
     </div>
@@ -69,6 +67,11 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
                 poster={f.poster}
                 data-sources={JSON.stringify(f.sources)}
               />
+            )}
+            {!('pic' in f && f.pic) && !('src' in f) && (
+              <button class="play" type="button" hidden>
+                Play
+              </button>
             )}
             {f.caption && <p class="cap">{f.caption}</p>}
           </li>
@@ -156,7 +159,7 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
     e.preventDefault();
   });
   // Clicking a waiting film brings it forward.
-  films.forEach((f, i) => f.addEventListener('click', () => !phone.matches && go(i)));
+  films.forEach((f, i) => f.addEventListener('click', () => !phone.matches && i !== current && go(i)));
 
   // One scroll of a wheel or trackpad steps exactly one film. A trackpad flick keeps sending
   // wheel events for a while; they all count as the same scroll until they stop.
@@ -197,33 +200,22 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
   zoomOut.addEventListener('click', () => zoom(-1));
   zoom(0);
 
-  // ---- sound ----
-  // Browsers only let a page play sound after the visitor clicks, taps or presses a key on it.
-  // So the current film tries to play with sound; if that's refused it plays muted, and the first
-  // click, tap or key press anywhere turns the sound on. "Sound on/off" mutes or unmutes for good
-  // (remembered across project pages).
-  const soundBtn = main.querySelector<HTMLButtonElement>('.sound-btn')!;
-  let soundWanted = localStorage.getItem('sound') !== 'off';
+  // ---- Play ----
+  // Browsers only allow sound once the visitor has clicked, tapped or pressed a key on the page.
+  // So nothing plays until "Play" (shown on the current film) is clicked; after that each film
+  // plays with sound as it becomes current.
+  let started = false;
+  const playBtns = films.map((f) => f.querySelector<HTMLButtonElement>('.play'));
 
-  function showSound() {
-    const v = videoOf(current);
-    const audible = !!v && !v.muted && soundWanted;
-    soundBtn.textContent = audible ? 'Sound on' : 'Sound off';
-    soundBtn.setAttribute('aria-pressed', String(audible));
-    soundBtn.hidden = !v || stillsOnly; // a photo, or still images only
+  function showPlay() {
+    playBtns.forEach((b, i) => b && (b.hidden = started || stillsOnly || i !== current));
   }
 
   function start(v: HTMLVideoElement) {
     prepare(v);
-    if (stillsOnly || document.hidden) return;
-    v.muted = !soundWanted;
-    v.play()
-      .catch(() => {
-        if (v.muted) return; // couldn't play at all; the first frame stays up
-        v.muted = true; // sound refused until the visitor interacts: play silently meanwhile
-        return v.play().catch(() => {});
-      })
-      .finally(showSound);
+    if (!started || stillsOnly || document.hidden) return;
+    v.muted = false;
+    v.play().catch(() => {});
   }
 
   /** Only the current film plays; every other film is paused (and silent). */
@@ -237,31 +229,19 @@ const shape = `--ar-first: ${ratioOf(films[0])}; --ar-last: ${ratioOf(films[film
         v.muted = true;
       }
     });
-    showSound();
+    showPlay();
     // warm up the next film so stepping forward is quick
     setTimeout(() => prepare(videoOf(current + 1)), 400);
   }
 
-  soundBtn.addEventListener('click', () => {
-    const v = videoOf(current);
-    if (!v) return;
-    soundWanted = v.muted || !soundWanted;
-    localStorage.setItem('sound', soundWanted ? 'on' : 'off');
-    v.muted = !soundWanted;
-    if (v.paused) start(v);
-    showSound();
-  });
-
-  function unlockSound() {
-    const v = videoOf(current);
-    if (v && soundWanted && v.muted) {
-      v.muted = false;
-      if (v.paused) v.play().catch(() => {});
-      showSound();
-    }
+  function begin() {
+    if (started) return;
+    started = true;
+    syncPlayback();
   }
-  for (const type of ['pointerdown', 'keydown', 'touchend'] as const)
-    addEventListener(type, (e) => (e.target as Element | null)?.closest?.('.sound-btn') || unlockSound(), { passive: true });
+  playBtns.forEach((b) => b?.addEventListener('click', begin));
+  // Clicking or tapping the current film also starts it.
+  films.forEach((f, i) => f.addEventListener('click', () => i === current && videoOf(i) && begin()));
 
   // Films near the screen load their first frame so the waiting ones aren't blank.
   const seen = new IntersectionObserver(

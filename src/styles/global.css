@@ -632,12 +632,7 @@ body:has(.proj) .top {
   font-size: 15px;
   margin-top: 2px;
 }
-.proj-btns {
-  display: flex;
-  gap: 18px;
-}
-.pinfo-btn,
-.sound-btn {
+.pinfo-btn {
   font: inherit;
   color: var(--dim);
   background: none;
@@ -646,8 +641,7 @@ body:has(.proj) .top {
   cursor: pointer;
 }
 .pinfo-btn:hover,
-.info-open .pinfo-btn,
-.sound-btn:hover {
+.info-open .pinfo-btn {
   color: var(--ink);
   font-weight: 700;
 }
@@ -732,6 +726,31 @@ body:has(.proj) .top {
   font-size: 15px;
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
   pointer-events: none;
+}
+/* "Play" over the current film until the first click */
+.play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.45);
+  background: rgb(0 0 0 / 0.12);
+  border: 0;
+  cursor: pointer;
+}
+.play[hidden] {
+  display: none;
+}
+.play:hover,
+.play:focus-visible {
+  background: rgb(0 0 0 / 0.22);
 }
 /* room after the last film so it can line up with the title */
 .strip-end {
