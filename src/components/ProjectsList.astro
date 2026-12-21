@@ -1,7 +1,7 @@
 ---
 /**
  * Projects page: the current project's loop fills the screen behind a centred list of titles and
- * years. The current project is bright and the rest are dimmed. Hovering a row, the arrows on the
+ * locations (the first tag). The current project is bright and the rest are dimmed. Hovering a row, the arrows on the
  * side control or the arrow keys change the current project; clicking a row opens its page.
  * Zoom in and out on the side control size the list. Projects and their order come from the
  * database (via src/config/site.ts).
@@ -40,7 +40,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
         <li class:list={[{ on: i === 0 }]} data-row={i}>
           <a href={`/projects/${p.slug}/`}>
             <span class="wt">{p.title}</span>
-            <span class="wy">{p.year}</span>
+            <span class="wy">{p.tags?.[0] ?? ""}</span>
           </a>
         </li>
       ))

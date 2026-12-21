@@ -39,7 +39,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
         <li data-hrow={i} data-slug={p.slug} style={`--i:${i}`}>
           <a href={`/projects/${p.slug}/`} tabindex="-1">
             <span class="wt">{p.title}</span>
-            <span class="wy">{p.year}</span>
+            <span class="wy">{p.tags?.[0] ?? ""}</span>
           </a>
         </li>
       ))
