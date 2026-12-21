@@ -84,7 +84,7 @@ async function requireAdmin(req: Request, env: Env): Promise<string> {
 // ---------------------------------------------------------------- data helpers
 
 /** Longest project description; the project page's Info panel is laid out to fit this (same limit in src/pages/admin). */
-const DESCRIPTION_MAX = 1000;
+const DESCRIPTION_MAX = 780;
 
 const PROJECT_FIELDS = ['title', 'slug', 'year', 'category', 'tags', 'description', 'cover_media_id', 'featured', 'visible'] as const;
 const MEDIA_FIELDS = ['caption', 'alt', 'in_gallery'] as const;

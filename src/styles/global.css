@@ -664,9 +664,6 @@ body:has(.proj) .top {
   animation: pinfo-in 0.35s ease both;
 }
 .pinfo p {
-  /* two columns on wide screens keep a long description short */
-  columns: 2 400px;
-  column-gap: 32px;
   font-size: 13px;
   line-height: 1.32;
   text-align: justify;
