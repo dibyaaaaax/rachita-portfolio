@@ -596,22 +596,25 @@ body:has(.proj) .top {
   -webkit-backdrop-filter: blur(12px);
 }
 .proj {
-  /* film height for each zoom step; --fw is the first film's width, --fl the last one's */
-  --fh: min(48svh, 40vw);
+  /* film height for each zoom step, never taller than the room left under the title and Info
+     (--fit, set by the page's script); --fw is the first film's width, --fl the last one's */
+  --fh: min(48svh, 40vw, var(--fit, 100svh));
   --fw: calc(var(--fh) * (var(--ar-first, 16 / 9)));
   --fl: calc(var(--fh) * (var(--ar-last, 16 / 9)));
   --gap: 20px;
-  min-height: 100svh;
+  /* the page is exactly one screen tall: opening Info shrinks the films instead of pushing them down */
+  height: 100svh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   padding: 88px 0 clamp(20px, 4svh, 40px);
 }
 .proj[data-zoom='1'] {
-  --fh: min(62svh, 46vw);
+  --fh: min(62svh, 46vw, var(--fit, 100svh));
 }
 .proj[data-zoom='2'] {
-  --fh: min(76svh, 52vw);
+  --fh: min(76svh, 52vw, var(--fit, 100svh));
 }
 .proj-head {
   width: min(var(--fw), calc(100vw - 2 * var(--gut)));
@@ -651,7 +654,11 @@ body:has(.proj) .top {
 }
 .pinfo {
   position: relative;
-  max-width: 470px;
+  /* a set width, not the film's, so its height doesn't change as the films resize */
+  width: min(940px, calc(100vw - 2 * var(--gut) - 72px));
+  /* backstop only: the admin caps descriptions so they fit without scrolling */
+  max-height: calc(100svh - 340px);
+  overflow-y: auto;
   padding-right: 36px;
   margin-bottom: 28px;
   animation: pinfo-in 0.35s ease both;
@@ -824,6 +831,13 @@ body:has(.proj) .top {
   .proj {
     justify-content: flex-start;
     padding-top: 96px;
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+  .pinfo {
+    width: auto;
+    max-height: none;
   }
   .proj-head {
     width: auto;

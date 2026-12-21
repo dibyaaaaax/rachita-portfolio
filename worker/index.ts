@@ -83,6 +83,9 @@ async function requireAdmin(req: Request, env: Env): Promise<string> {
 
 // ---------------------------------------------------------------- data helpers
 
+/** Longest project description; the project page's Info panel is laid out to fit this (same limit in src/pages/admin). */
+const DESCRIPTION_MAX = 780;
+
 const PROJECT_FIELDS = ['title', 'slug', 'year', 'category', 'tags', 'description', 'cover_media_id', 'featured', 'visible'] as const;
 const MEDIA_FIELDS = ['caption', 'alt', 'in_gallery'] as const;
 
@@ -139,6 +142,8 @@ function cleanProjectPatch(body: Row) {
     else if (k === 'featured' || k === 'visible') v = v ? 1 : 0;
     else if (k === 'year') v = v === '' || v == null ? null : Number(v);
     else if (v != null) v = String(v);
+    if (k === 'description' && typeof v === 'string' && v.length > DESCRIPTION_MAX)
+      throw new HttpError(400, `The description can be at most ${DESCRIPTION_MAX} characters (it has ${v.length}).`);
     out[k] = v;
   }
   return out;
