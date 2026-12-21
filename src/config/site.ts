@@ -110,7 +110,7 @@ export type Project = {
 
 export type GalleryItem = {
   media?: string;
-  /** One video file in the bucket (MP4, or an H.264 .mov) or a full https:// URL. Plays muted on loop. */
+  /** One video file in the bucket (MP4, or an H.264 .mov) or a full https:// URL. Plays with sound on loop, one film at a time. */
   video?: string;
   /** Or a still photo instead of a film */
   image?: string;

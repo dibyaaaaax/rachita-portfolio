@@ -4,11 +4,18 @@ const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).
 /** Reduced-motion and data-saver visitors get still posters only. */
 export const stillsOnly = matchMedia('(prefers-reduced-motion: reduce)').matches || !!conn?.saveData;
 
-/** Give a video its poster and <source> tags (from data-poster / data-sources) and start loading. */
-export function prepare(v: HTMLVideoElement | undefined) {
+/**
+ * Give a video its poster and <source> tags (from data-poster / data-sources) and start loading.
+ * `preload: 'metadata'` fetches just enough to show the first frame of a film that waits its turn.
+ */
+export function prepare(v: HTMLVideoElement | undefined, preload: 'auto' | 'metadata' = 'auto') {
   if (!v) return;
   if (!v.poster && v.dataset.poster) v.poster = v.dataset.poster;
-  if (stillsOnly || v.dataset.ready) return;
+  if (stillsOnly) return;
+  if (v.dataset.ready) {
+    if (preload === 'auto') v.preload = 'auto';
+    return;
+  }
   for (const s of JSON.parse(v.dataset.sources || '[]')) {
     const el = document.createElement('source');
     el.src = s.src;
@@ -16,7 +23,7 @@ export function prepare(v: HTMLVideoElement | undefined) {
     if (s.media) el.media = s.media;
     v.append(el);
   }
-  v.preload = 'auto';
+  v.preload = preload;
   v.dataset.ready = '1';
   v.load();
 }
