@@ -495,7 +495,7 @@ import { site } from '../../config/site';
       const FREE_BYTES = 10 * 1024 ** 3;
       const CATEGORIES = ['Documentary', 'Short film', 'Brand film', 'Music video', 'Wedding film'];
       /** Longest project description: the project page's Info panel is laid out to fit this (the API checks it too). */
-      const DESCRIPTION_MAX = 780;
+      const DESCRIPTION_MAX = 1000;
       const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
 
       let state: State;
