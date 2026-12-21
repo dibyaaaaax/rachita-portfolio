@@ -1,14 +1,25 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Header from '../../components/Header.astro';
-import ProjectsList from '../../components/ProjectsList.astro';
-import { projects, site } from '../../config/site';
-import { loop } from '../../lib/media';
+/** /projects/: the Works list, unless the home page already is the Works list (then it sends visitors there). */
+import { LANDING } from '../../config/site';
+import WorksHome from '../../components/landing/WorksHome.astro';
 ---
 
-<Base title={`Works | ${site.name}`} preloadImage={projects[0] && loop(projects[0]).poster}>
-  <Header />
-  <main>
-    <ProjectsList />
-  </main>
-</Base>
+{
+  LANDING === 'works' ? (
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <title>Works</title>
+        <meta name="robots" content="noindex" />
+        <link rel="canonical" href="/" />
+        <meta http-equiv="refresh" content="0;url=/" />
+        <script is:inline>location.replace('/' + location.hash);</script>
+      </head>
+      <body>
+        <a href="/">Works</a>
+      </body>
+    </html>
+  ) : (
+    <WorksHome />
+  )
+}

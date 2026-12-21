@@ -1,21 +1,8 @@
 ---
-import Base from '../layouts/Base.astro';
-import Header from '../components/Header.astro';
-import VideoScenes from '../components/VideoScenes.astro';
-import { resolvedScenes } from '../config/site';
-import HomeProjects from '../components/HomeProjects.astro';
-import { loop } from '../lib/media';
+/** Home page: the Works list, or the scroll scenes when LANDING is 'scenes' in src/config/site.ts. */
+import { LANDING } from '../config/site';
+import WorksHome from '../components/landing/WorksHome.astro';
+import ScenesHome from '../components/landing/ScenesHome.astro';
 ---
 
-<Base preloadImage={resolvedScenes()[0] && loop(resolvedScenes()[0]).poster}>
-  <Header />
-  <main>
-    <VideoScenes />
-    <HomeProjects />
-  </main>
-  <script is:inline>
-    // Old links to sections that moved off the home page.
-    const moved = { '#work': '/projects/', '#about': '/about/', '#contact': '/about/#contact' };
-    if (moved[location.hash]) location.replace(moved[location.hash]);
-  </script>
-</Base>
+{LANDING === 'scenes' ? <ScenesHome /> : <WorksHome home />}

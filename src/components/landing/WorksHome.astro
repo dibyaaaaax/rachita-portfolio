@@ -1,0 +1,29 @@
+---
+/** The Works list as a whole page: the home page now, and /projects/ when the scenes landing is on. */
+import Base from '../../layouts/Base.astro';
+import Header from '../Header.astro';
+import ProjectsList from '../ProjectsList.astro';
+import { projects, site } from '../../config/site';
+import { loop } from '../../lib/media';
+
+interface Props {
+  home?: boolean;
+}
+const { home = false } = Astro.props;
+---
+
+<Base title={home ? undefined : `Works | ${site.name}`} preloadImage={projects[0] && loop(projects[0]).poster}>
+  <Header />
+  <main>
+    <ProjectsList />
+  </main>
+  {
+    home && (
+      <script is:inline>
+        // Old links to sections that moved off the home page.
+        const moved = { '#work': '/', '#about': '/about/', '#contact': '/about/#contact' };
+        if (moved[location.hash]) location.replace(moved[location.hash]);
+      </script>
+    )
+  }
+</Base>

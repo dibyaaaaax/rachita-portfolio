@@ -38,6 +38,15 @@ export type Scene = {
   href?: string;
 };
 
+/**
+ * What the home page (/) shows:
+ *  - 'works':  the Works list (the same page as /projects/, which then redirects to /)
+ *  - 'scenes': the full-screen scroll scenes, one per featured project, with Works opening in place
+ * The scenes landing page is switched off for now; set this to 'scenes' to bring it back.
+ */
+export const LANDING: 'works' | 'scenes' = 'works';
+const worksHref = LANDING === 'works' ? '/' : '/projects/';
+
 export const site = {
   name: 'Rachita Sulabh',
   role: 'Filmmaker and videographer',
@@ -51,7 +60,7 @@ export const site = {
     { label: 'YouTube', href: 'https://youtube.com/' },
   ],
   nav: [
-    { label: 'Works', href: '/projects/' },
+    { label: 'Works', href: worksHref },
     { label: 'About', href: '/about/' },
     { label: 'Contact', href: '/about/#contact' },
   ],
