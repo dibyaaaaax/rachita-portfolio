@@ -655,7 +655,7 @@ body:has(.proj) .top {
 .pinfo {
   position: relative;
   /* a set width, not the film's, so its height doesn't change as the films resize */
-  width: min(940px, calc(100vw - 2 * var(--gut) - 72px));
+  width: min(620px, calc(100vw - 2 * var(--gut) - 72px));
   /* backstop only: the admin caps descriptions so they fit without scrolling */
   max-height: calc(100svh - 340px);
   overflow-y: auto;
