@@ -632,7 +632,12 @@ body:has(.proj) .top {
   font-size: 15px;
   margin-top: 2px;
 }
-.pinfo-btn {
+.proj-btns {
+  display: flex;
+  gap: 18px;
+}
+.pinfo-btn,
+.sound-btn {
   font: inherit;
   color: var(--dim);
   background: none;
@@ -641,7 +646,8 @@ body:has(.proj) .top {
   cursor: pointer;
 }
 .pinfo-btn:hover,
-.info-open .pinfo-btn {
+.info-open .pinfo-btn,
+.sound-btn:hover {
   color: var(--ink);
   font-weight: 700;
 }
