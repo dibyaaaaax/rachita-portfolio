@@ -59,10 +59,10 @@ export const site = {
     { label: 'Vimeo', href: 'https://vimeo.com/' },
     { label: 'YouTube', href: 'https://youtube.com/' },
   ],
+  /** Header links. Works shows only with the scenes landing page (it opens the list in place there). */
   nav: [
-    { label: 'Works', href: worksHref },
+    ...(LANDING === 'scenes' ? [{ label: 'Works', href: worksHref }] : []),
     { label: 'About', href: '/about/' },
-    { label: 'Contact', href: '/about/#contact' },
   ],
   intro: {
     headline: 'Rachita',
