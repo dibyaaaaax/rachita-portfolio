@@ -31,8 +31,8 @@
     // Must match bucket_name above; used to sign browser uploads.
     "R2_BUCKET_NAME": "rach-portfolio",
     // Cloudflare Zero Trust team domain, e.g. "rachita.cloudflareaccess.com", and the Access application's AUD tag.
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "bitter-cake-07b0.cloudflareaccess.com",
+    "ACCESS_AUD": "623e7f4149aafbd68132d698779c5f8e8d47a8ed74b4d5bdab2c7e5ec83a24e7",
     // GitHub repository that runs the video processing workflow.
     "GITHUB_REPO": "dibyaaaaax/rachita-portfolio"
     // Secrets (set with `npx wrangler secret put NAME`, never written here):
