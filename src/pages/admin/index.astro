@@ -4,7 +4,7 @@
  * projects, and publish. Sits behind Cloudflare Access (login by email code); all data goes
  * through /api/* on the site's Worker (worker/index.ts). Not linked from the site.
  */
-import { site } from '../../config/site';
+import { site, LANDING } from '../../config/site';
 ---
 
 <!doctype html>
@@ -16,7 +16,7 @@ import { site } from '../../config/site';
     <title>Admin | {site.name}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
-  <body>
+  <body data-landing={LANDING}>
     <header class="bar">
       <h1>{site.name} <span>admin</span></h1>
       <p class="usage" id="usage"></p>
@@ -34,12 +34,14 @@ import { site } from '../../config/site';
           <h2 id="projects-h">Projects</h2>
           <button id="new-project" type="button">New project</button>
         </div>
-        <p class="hint">Drag rows to set the order on the Projects page. Hidden projects stay here but are left off the site.</p>
+        <p class="hint">Drag rows to set the order of the Works list. Hidden projects stay here but are left off the site.</p>
         <ol class="plist" id="plist"></ol>
 
-        <h2 class="sub">Landing page order</h2>
-        <p class="hint">Projects with Home ticked get a full-screen scene, in this order.</p>
-        <ol class="plist home" id="homelist"></ol>
+        <div class="scenes-only">
+          <h2 class="sub">Landing page order</h2>
+          <p class="hint">Projects with Home ticked get a full-screen scene, in this order.</p>
+          <ol class="plist home" id="homelist"></ol>
+        </div>
       </section>
 
       <section class="editor" id="editor" aria-live="polite">
@@ -52,7 +54,7 @@ import { site } from '../../config/site';
         <span class="grip" aria-hidden="true">⋮⋮</span>
         <button class="pick" type="button"><span class="t"></span><span class="m"></span></button>
         <label class="sw" title="Show on the site"><input type="checkbox" class="vis" /><span>Show</span></label>
-        <label class="sw" title="Full-screen scene on the landing page"><input type="checkbox" class="feat" /><span>Home</span></label>
+        <label class="sw scenes-only" title="Full-screen scene on the landing page"><input type="checkbox" class="feat" /><span>Home</span></label>
         <span class="moves">
           <button type="button" class="up" aria-label="Move up">↑</button>
           <button type="button" class="down" aria-label="Move down">↓</button>
@@ -61,6 +63,10 @@ import { site } from '../../config/site';
     </template>
 
     <style is:global>
+      /* The scenes landing page is switched off (LANDING in src/config/site.ts), so its controls are hidden. */
+      [data-landing='works'] .scenes-only {
+        display: none;
+      }
       :root {
         --ink: #161514;
         --muted: #6b6762;
@@ -493,7 +499,7 @@ import { site } from '../../config/site';
       };
 
       const FREE_BYTES = 10 * 1024 ** 3;
-      const CATEGORIES = ['Documentary', 'Short film', 'Brand film', 'Music video', 'Wedding film'];
+      const CATEGORIES = ['Travel', 'Culture', 'Craft & Heritage', 'Documentary', 'Short film'];
       /** Longest project description: the project page's Info panel is laid out to fit this (the API checks it too). */
       const DESCRIPTION_MAX = 1000;
       const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
@@ -793,7 +799,7 @@ import { site } from '../../config/site';
           field('Page address', slug),
           field('Year', year),
           field('Category', cat),
-          field('Tags, separated by commas', tags, 'half'),
+          field('Location first, then any tags, separated by commas', tags, 'half'),
           dl,
           field('Description (shown under Info)', desc, 'wide', count)
         );

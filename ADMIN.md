@@ -92,8 +92,10 @@ placeholders to the database.
 ## Using it
 
 - **New project** adds a hidden project at the top of the list.
-- Drag rows (or use the arrows) to set the Projects page order. **Show** puts a project on the site;
-  **Home** gives it a full-screen landing scene, ordered in "Landing page order".
+- Drag rows (or use the arrows) to set the order of the Works list (the home page). **Show** puts a
+  project on the site. The first tag is the location shown on the Works list.
+- While the scenes landing page is switched off (`LANDING` in `src/config/site.ts`), the **Home**
+  switch and "Landing page order" are hidden; they come back if it is switched on again.
 - Drop videos and pictures on a project. Videos (MP4 or MOV, up to 5 GB) are cut to a loop from the
   chosen start time and length and encoded by the GitHub Action, which takes a few minutes; the tile
   says Processing until then. Pictures are resized in the browser and are ready at once.
