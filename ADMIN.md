@@ -52,7 +52,8 @@ Add the real domain to `AllowedOrigins` once it is bought.
    `rachita-portfolio.rachitasulabh-work.workers.dev`: one with path `admin`, one with path `api/*`.
    (Not the Worker's own Access tab: that would lock the whole site.)
 3. Policy: Allow, Include > Emails > the addresses that may edit. Login method: One-time PIN (a code
-   sent by email).
+   sent by email). If it isn't offered, add it first under Zero Trust > Integrations > Identity
+   providers, then tick it in the application's Authentication tab.
 4. Save, then copy the **Application Audience (AUD) tag** from the application's overview, and the
    team domain from Zero Trust > Settings (e.g. `rachita.cloudflareaccess.com`).
 5. In `wrangler.jsonc`, fill `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`. Add `ADMIN_EMAILS` (the same
