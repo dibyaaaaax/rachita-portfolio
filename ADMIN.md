@@ -52,11 +52,12 @@ Add the real domain to `AllowedOrigins` once it is bought.
    `rachita-portfolio.rachitasulabh-work.workers.dev`: one with path `admin`, one with path `api/*`.
    (Not the Worker's own Access tab: that would lock the whole site.)
 3. Policy: Allow, Include > Emails > the addresses that may edit. Login method: One-time PIN (a code
-   sent by email).
+   sent by email). If it isn't offered, add it first under Zero Trust > Integrations > Identity
+   providers, then tick it in the application's Authentication tab.
 4. Save, then copy the **Application Audience (AUD) tag** from the application's overview, and the
    team domain from Zero Trust > Settings (e.g. `rachita.cloudflareaccess.com`).
-5. In `wrangler.jsonc`, fill `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, and `ADMIN_EMAILS` (the same emails,
-   comma-separated).
+5. In `wrangler.jsonc`, fill `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`. Add `ADMIN_EMAILS` (the same
+   emails, comma-separated) as a Worker secret, so the addresses stay out of this public repo.
 
 ## 4. Rebuild on Publish
 
@@ -83,6 +84,7 @@ npx wrangler secret put R2_SECRET_ACCESS_KEY
 npx wrangler secret put GITHUB_TOKEN             # the fine-grained token from step 5
 npx wrangler secret put PROCESS_CALLBACK_SECRET  # the same random secret as in GitHub
 npx wrangler secret put DEPLOY_HOOK_URL          # from step 4
+npx wrangler secret put ADMIN_EMAILS             # from step 3
 ```
 
 Commit the `wrangler.jsonc` changes and push to `main`; the site redeploys with the admin enabled.
@@ -92,8 +94,10 @@ placeholders to the database.
 ## Using it
 
 - **New project** adds a hidden project at the top of the list.
-- Drag rows (or use the arrows) to set the Projects page order. **Show** puts a project on the site;
-  **Home** gives it a full-screen landing scene, ordered in "Landing page order".
+- Drag rows (or use the arrows) to set the order of the Works list (the home page). **Show** puts a
+  project on the site. The first tag is the location shown on the Works list.
+- While the scenes landing page is switched off (`LANDING` in `src/config/site.ts`), the **Home**
+  switch and "Landing page order" are hidden; they come back if it is switched on again.
 - Drop videos and pictures on a project. Videos (MP4 or MOV, up to 5 GB) are cut to a loop from the
   chosen start time and length and encoded by the GitHub Action, which takes a few minutes; the tile
   says Processing until then. Pictures are resized in the browser and are ready at once.
