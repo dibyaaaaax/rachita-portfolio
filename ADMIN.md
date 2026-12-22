@@ -55,8 +55,8 @@ Add the real domain to `AllowedOrigins` once it is bought.
    sent by email).
 4. Save, then copy the **Application Audience (AUD) tag** from the application's overview, and the
    team domain from Zero Trust > Settings (e.g. `rachita.cloudflareaccess.com`).
-5. In `wrangler.jsonc`, fill `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, and `ADMIN_EMAILS` (the same emails,
-   comma-separated).
+5. In `wrangler.jsonc`, fill `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`. Add `ADMIN_EMAILS` (the same
+   emails, comma-separated) as a Worker secret, so the addresses stay out of this public repo.
 
 ## 4. Rebuild on Publish
 
@@ -83,6 +83,7 @@ npx wrangler secret put R2_SECRET_ACCESS_KEY
 npx wrangler secret put GITHUB_TOKEN             # the fine-grained token from step 5
 npx wrangler secret put PROCESS_CALLBACK_SECRET  # the same random secret as in GitHub
 npx wrangler secret put DEPLOY_HOOK_URL          # from step 4
+npx wrangler secret put ADMIN_EMAILS             # from step 3
 ```
 
 Commit the `wrangler.jsonc` changes and push to `main`; the site redeploys with the admin enabled.

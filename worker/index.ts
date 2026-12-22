@@ -14,7 +14,7 @@ export interface Env {
   R2_BUCKET_NAME: string;
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;
-  ADMIN_EMAILS: string;
+  ADMIN_EMAILS?: string;
   GITHUB_REPO: string;
   R2_ACCOUNT_ID?: string;
   R2_ACCESS_KEY_ID?: string;
@@ -76,7 +76,7 @@ async function requireAdmin(req: Request, env: Env): Promise<string> {
   } catch {
     throw new HttpError(401, 'Login expired. Reload the page.');
   }
-  const allowed = env.ADMIN_EMAILS.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const allowed = (env.ADMIN_EMAILS ?? "").split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
   if (!email || (allowed.length && !allowed.includes(email))) throw new HttpError(403, 'This account cannot edit the site.');
   return email;
 }

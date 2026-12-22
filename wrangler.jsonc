@@ -33,11 +33,11 @@
     // Cloudflare Zero Trust team domain, e.g. "rachita.cloudflareaccess.com", and the Access application's AUD tag.
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": "",
-    // Comma-separated emails allowed into /admin (checked again after Access).
-    "ADMIN_EMAILS": "",
     // GitHub repository that runs the video processing workflow.
     "GITHUB_REPO": "dibyaaaaax/rachita-portfolio"
     // Secrets (set with `npx wrangler secret put NAME`, never written here):
-    // R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, GITHUB_TOKEN, PROCESS_CALLBACK_SECRET, DEPLOY_HOOK_URL
+    // R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, GITHUB_TOKEN, PROCESS_CALLBACK_SECRET, DEPLOY_HOOK_URL,
+    // and ADMIN_EMAILS (comma-separated emails allowed into /admin, checked again after Access;
+    // kept as a secret so the addresses stay out of this public repo).
   }
 }
