@@ -765,7 +765,7 @@ body:has(.proj) .top {
   width: max(0px, calc(100vw - var(--fl) - 2 * var(--gut) - var(--gap)));
 }
 .pctl {
-  /* its own colours: the same white control on dark and light pages */
+  /* its own colours, whatever the page sets */
   --ink: #111;
   --line: rgb(17 17 17 / 0.14);
   color: var(--ink);
@@ -887,13 +887,6 @@ body:has(.proj) .top {
   overflow: hidden;
   background: #000;
 }
-.wui[data-zoom='0'] {
-  --wf: clamp(14px, 1.05vw, 20px);
-}
-.wui[data-zoom='2'] {
-  --wf: clamp(22px, 1.9vw, 36px);
-  --ww: clamp(420px, 42vw, 900px);
-}
 .wstage {
   position: fixed;
   inset: 0;
@@ -966,21 +959,8 @@ body:has(.works) .top,
 @media (max-width: 900px) {
   .wui {
     --wx: var(--gut);
-    --ww: calc(100vw - 2 * var(--gut) - 64px);
+    --ww: calc(100vw - 2 * var(--gut));
     --wf: 17px;
-  }
-  .wui[data-zoom='0'] {
-    --wf: 14px;
-  }
-  .wui[data-zoom='2'] {
-    --wf: 22px;
-    --ww: calc(100vw - 2 * var(--gut) - 64px);
-  }
-  @media (max-width: 700px) {
-    .wui,
-    .wui[data-zoom='2'] {
-      --ww: calc(100vw - 2 * var(--gut));
-    }
   }
   body:has(.works) .top .menu,
   [data-view='list'] .top .menu {

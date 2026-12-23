@@ -2,13 +2,12 @@
 /**
  * The home page's Works view. Clicking Works in the header switches the landing page into the
  * same list as the Works page (/projects/), over the same background loop: the project whose
- * loop is playing is highlighted and the rest are dimmed. Hovering another project, or the side
- * control's arrows, fades its loop in over the landing video. Back, Esc or the name in the header
+ * loop is playing is highlighted and the rest are dimmed. Hovering another project, or the arrow
+ * keys, fades its loop in over the landing video. Back, Esc or the name in the header
  * return to the scenes. Looks the same as visiting /projects/ directly.
  */
 import { projects } from '../config/site';
 import { loop } from '../lib/media';
-import SideControl from './SideControl.astro';
 
 const items = projects.map((p) => ({ ...p, ...loop(p) }));
 ---
@@ -31,7 +30,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
   }
 </div>
 
-<div class="hview wui" data-zoom="1" aria-hidden="true">
+<div class="hview wui" aria-hidden="true">
   <h2 class="sr-only">Works</h2>
   <ol class="wlist" data-lenis-prevent>
     {
@@ -45,7 +44,6 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
       ))
     }
   </ol>
-  <SideControl total={items.length} label="Works" itemLabel="Work" />
 </div>
 
 <script>
@@ -68,12 +66,6 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
   let state: 'scenes' | 'list' = 'scenes';
   let base = ''; // the project playing underneath when the list opened
 
-  const now = view.querySelector<HTMLElement>('.pctl-now')!;
-  const prev = view.querySelector<HTMLButtonElement>('[data-step="-1"]')!;
-  const next = view.querySelector<HTMLButtonElement>('[data-step="1"]')!;
-  const zoomIn = view.querySelector<HTMLButtonElement>('[data-zoom-step="1"]')!;
-  const zoomOut = view.querySelector<HTMLButtonElement>('[data-zoom-step="-1"]')!;
-  const ZOOMS = 3;
   let current = 0;
 
   /** Highlight a row and show its loop: the landing video itself for `base`, an overlay otherwise. */
@@ -82,9 +74,6 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     const i = rows.findIndex((r) => r.dataset.slug === slug);
     if (i >= 0) {
       current = i;
-      now.textContent = String(i + 1);
-      prev.disabled = i === 0;
-      next.disabled = i === rows.length - 1;
       rows[i].scrollIntoView({ block: 'nearest' });
     }
     overlays.forEach((v) => {
@@ -145,13 +134,11 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     r.addEventListener('focusin', () => focusRow(r.dataset.slug!));
   });
 
-  // Side control and arrow keys step through the list; zoom sizes it (as on the Works page).
+  // Arrow keys step through the list (as on the Works page).
   const step = (d: number) => {
     const i = Math.max(0, Math.min(rows.length - 1, current + d));
     focusRow(rows[i].dataset.slug!);
   };
-  prev.addEventListener('click', () => step(-1));
-  next.addEventListener('click', () => step(1));
   addEventListener('keydown', (e) => {
     if (state !== 'list') return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') step(1);
@@ -159,13 +146,4 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     else return;
     e.preventDefault();
   });
-  function zoom(d: number) {
-    const z = Math.max(0, Math.min(ZOOMS - 1, Number(view.dataset.zoom) + d));
-    view.dataset.zoom = String(z);
-    zoomIn.disabled = z === ZOOMS - 1;
-    zoomOut.disabled = z === 0;
-  }
-  zoomIn.addEventListener('click', () => zoom(1));
-  zoomOut.addEventListener('click', () => zoom(-1));
-  zoom(0);
 </script>
