@@ -98,11 +98,14 @@ placeholders to the database.
   project on the site. The first tag is the location shown on the Works list.
 - While the scenes landing page is switched off (`LANDING` in `src/config/site.ts`), the **Home**
   switch and "Landing page order" are hidden; they come back if it is switched on again.
-- Drop videos and pictures on a project. Videos (MP4 or MOV, up to 5 GB) are cut to a loop from the
-  chosen start time and length and encoded by the GitHub Action, which takes a few minutes; the tile
-  says Processing until then. Pictures are resized in the browser and are ready at once.
-- Each tile has a caption, an "In the row" switch, Make cover (videos), and Delete. A visible project
-  needs one ready video as its cover.
+- **Cover video** has its own upload. The GitHub Action cuts it to a loop from the chosen start time
+  and length, without sound. It replaces the current cover once it is ready.
+- **Videos and pictures** is the project page's row. Videos (MP4 or MOV, up to 5 GB) keep their full
+  length and their sound; the GitHub Action makes 1080p and 720p copies, which takes longer for long
+  videos, and the tile says Processing until then. Pictures are resized in the browser and are ready
+  at once.
+- Each tile in the row has a caption, an "In the row" switch and Delete. A visible project needs a
+  ready video for its cover; until a cover is uploaded, a video from the row stands in.
 - Edits save as you go, but the public site changes only on **Publish** (about two minutes).
   Every publish also keeps a dated copy in `content/history/` in R2.
 

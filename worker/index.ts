@@ -236,13 +236,15 @@ async function startUpload(env: Env, body: Row) {
   if (size > MAX_VIDEO_BYTES) throw new HttpError(400, 'Videos must be under 5 GB.');
   const ext = String(body.filename || '').match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase() ?? 'mp4';
   const sourceKey = `uploads/${id}/source.${ext}`;
+  // A cover is cut to a short muted loop; every other video keeps its full length and its sound.
+  const cover = body.purpose === 'cover';
   const start = /^\d{1,2}(:\d{2}){0,2}(\.\d+)?$/.test(String(body.clip_start ?? '')) ? String(body.clip_start) : '0';
   const seconds = Math.min(60, Math.max(2, Number(body.clip_seconds) || 12));
   await env.DB.prepare(
-    `INSERT INTO media (id, project_id, kind, format, r2_prefix, status, source_key, clip_start, clip_seconds, caption, sort_order, created_at)
-     VALUES (?, ?, 'video', 'loop-folder', ?, 'uploading', ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO media (id, project_id, kind, format, r2_prefix, status, source_key, clip_start, clip_seconds, caption, sort_order, in_gallery, created_at)
+     VALUES (?, ?, 'video', ?, ?, 'uploading', ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(id, project.id, prefix, sourceKey, start, seconds, body.caption ?? null, order, now())
+    .bind(id, project.id, cover ? 'cover' : 'film', prefix, sourceKey, cover ? start : null, cover ? seconds : null, body.caption ?? null, order, cover ? 0 : 1, now())
     .run();
   return { id, uploads: [{ file: 'source', ...(await signPut(env, sourceKey, type)) }] };
 }
@@ -270,13 +272,14 @@ async function finishUpload(env: Env, id: string) {
 async function setDefaultCover(env: Env, projectId: string) {
   const p = await getProject(env, projectId);
   if (p.cover_media_id) return;
-  const first = await env.DB.prepare("SELECT id FROM media WHERE project_id = ? AND kind = 'video' ORDER BY sort_order LIMIT 1")
+  // An uploaded cover first; otherwise the first video of the row stands in.
+  const first = await env.DB.prepare("SELECT id FROM media WHERE project_id = ? AND kind = 'video' ORDER BY format = 'cover' DESC, status = 'ready' DESC, sort_order LIMIT 1")
     .bind(projectId)
     .first<Row>();
   if (first) await updateRow(env, 'projects', projectId, { cover_media_id: first.id });
 }
 
-/** Starts .github/workflows/encode.yml for one video. */
+/** Starts .github/workflows/encode-video.yml for one video. */
 async function startProcessing(env: Env, m: Row) {
   if (!env.GITHUB_TOKEN || !env.PROCESS_CALLBACK_SECRET) {
     await updateRow(env, 'media', String(m.id), { status: 'failed', error: 'Video processing is not set up yet (GitHub token missing).' });
@@ -296,6 +299,7 @@ async function startProcessing(env: Env, m: Row) {
         media_id: m.id,
         source_key: m.source_key,
         out_prefix: m.r2_prefix,
+        mode: m.format === 'film' ? 'film' : 'loop',
         start: m.clip_start || '0',
         seconds: String(m.clip_seconds || 12),
       },
@@ -326,6 +330,8 @@ async function processedHook(req: Request, env: Env) {
       duration_s: Number(body.duration) || null,
       bytes: Number(body.bytes) || null,
     });
+    // A new cover takes over only now, so the site keeps the old one until this one can play.
+    if (m.format === 'cover') await updateRow(env, 'projects', String(m.project_id), { cover_media_id: m.id });
   } else {
     await updateRow(env, 'media', String(m.id), { status: 'failed', error: String(body.error || 'Processing failed.').slice(0, 300) });
   }
@@ -361,7 +367,7 @@ export function buildSnapshot(projects: ProjectWithMedia[]) {
     generated_at: now(),
     projects: visible.map((p) => {
       const ready = (p.media as Row[]).filter((m) => m.status === 'ready');
-      const cover = ready.find((m) => m.id === p.cover_media_id && m.kind === 'video') ?? ready.find((m) => m.kind === 'video');
+      const cover = ready.find((m) => m.id === p.cover_media_id && m.kind === 'video') ?? ready.find((m) => m.format === 'cover') ?? ready.find((m) => m.kind === 'video');
       return {
         slug: p.slug,
         title: p.title,

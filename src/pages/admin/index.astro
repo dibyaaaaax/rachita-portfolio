@@ -724,6 +724,36 @@ import { site, LANDING } from '../../config/site';
         return l;
       }
 
+      /** A box that takes dropped files, or chosen ones through its .choose button. */
+      function dropZone(html: string, accept: string, multiple: boolean, onFiles: (files: File[]) => void) {
+        const drop = document.createElement('div');
+        drop.className = 'drop';
+        drop.innerHTML = html;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = multiple;
+        input.accept = accept;
+        input.hidden = true;
+        drop.append(input);
+        $('.choose', drop).addEventListener('click', () => input.click());
+        input.addEventListener('change', () => {
+          onFiles([...(input.files ?? [])]);
+          input.value = '';
+        });
+        drop.addEventListener('dragover', (e) => {
+          if (!e.dataTransfer?.types.includes('Files')) return;
+          e.preventDefault();
+          drop.classList.add('over');
+        });
+        drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+        drop.addEventListener('drop', (e) => {
+          e.preventDefault();
+          drop.classList.remove('over');
+          onFiles([...(e.dataTransfer?.files ?? [])]);
+        });
+        return drop;
+      }
+
       function renderEditor() {
         const ed = $('#editor');
         const p = project(selected);
@@ -830,44 +860,40 @@ import { site, LANDING } from '../../config/site';
         });
         slug.addEventListener('change', () => save(slug));
 
-        // Media
-        const mhead = document.createElement('div');
-        mhead.className = 'media-head';
-        mhead.innerHTML = '<h3>Videos and pictures</h3><span class="hint">Drag tiles to set the order of the row on the project page.</span>';
-
-        const drop = document.createElement('div');
-        drop.className = 'drop';
-        drop.innerHTML = `
-          <p><strong>Drop videos or pictures here</strong>, or <button type="button" class="choose">choose files</button></p>
+        // Cover video: its own upload, because it is processed differently (short and muted)
+        const chead = document.createElement('div');
+        chead.className = 'media-head';
+        chead.innerHTML = '<h3>Cover video</h3><span class="hint">Plays muted behind the project list on the home page.</span>';
+        const coverDrop = dropZone(
+          `<p><strong>Drop a cover video here</strong>, or <button type="button" class="choose">choose a file</button></p>
           <div class="opts">
-            <span>For videos:</span>
             <label>start at <input type="text" class="start" value="0" aria-label="Start time, seconds or mm:ss" /></label>
             <label>length <input type="number" class="secs" value="12" min="2" max="60" aria-label="Length in seconds" /> s</label>
           </div>
-          <p class="hint">Videos: MP4 or MOV up to 5 GB, turned into light muted loops in a few minutes. Pictures: JPG, PNG or WebP, resized here before upload.</p>`;
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.multiple = true;
-        input.accept = 'video/*,image/jpeg,image/png,image/webp';
-        input.hidden = true;
-        drop.append(input);
-        $('.choose', drop).addEventListener('click', () => input.click());
-        const opts = () => ({ start: $<HTMLInputElement>('.start', drop).value.trim() || '0', seconds: Number($<HTMLInputElement>('.secs', drop).value) || 12 });
-        input.addEventListener('change', () => {
-          uploadFiles(p, [...(input.files ?? [])], opts());
-          input.value = '';
-        });
-        drop.addEventListener('dragover', (e) => {
-          if (!e.dataTransfer?.types.includes('Files')) return;
-          e.preventDefault();
-          drop.classList.add('over');
-        });
-        drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-        drop.addEventListener('drop', (e) => {
-          e.preventDefault();
-          drop.classList.remove('over');
-          uploadFiles(p, [...(e.dataTransfer?.files ?? [])], opts());
-        });
+          <p class="hint">Cut to this length and turned into a light loop without sound. It replaces the current cover once it is ready.</p>`,
+          'video/*',
+          false,
+          (files) =>
+            uploadFiles(p, files.slice(0, 1), {
+              start: $<HTMLInputElement>('.start', coverDrop).value.trim() || '0',
+              seconds: Number($<HTMLInputElement>('.secs', coverDrop).value) || 12,
+            })
+        );
+        const covers = document.createElement('ol');
+        covers.className = 'tiles';
+        covers.id = 'covers';
+
+        // The row on the project page
+        const mhead = document.createElement('div');
+        mhead.className = 'media-head';
+        mhead.innerHTML = '<h3>Videos and pictures</h3><span class="hint">Drag tiles to set the order of the row on the project page.</span>';
+        const drop = dropZone(
+          `<p><strong>Drop videos or pictures here</strong>, or <button type="button" class="choose">choose files</button></p>
+          <p class="hint">Videos: MP4 or MOV up to 5 GB, kept at full length with their sound. Long ones take a while to process. Pictures: JPG, PNG or WebP, resized here before upload.</p>`,
+          'video/*,image/jpeg,image/png,image/webp',
+          true,
+          (files) => uploadFiles(p, files)
+        );
 
         const tiles = document.createElement('ol');
         tiles.className = 'tiles';
@@ -884,16 +910,34 @@ import { site, LANDING } from '../../config/site';
           }
         });
 
-        ed.append(head, fields, mhead, drop, tiles);
+        ed.append(head, fields, chead, coverDrop, covers, mhead, drop, tiles);
         renderTiles(p);
       }
 
+      const isCover = (m: Media) => m.format === 'cover';
+
       function renderTiles(p: Project) {
-        const tiles = document.getElementById('tiles');
-        if (!tiles) return;
         const items = [...p.media, ...[...uploading.values()].filter((m) => m.project_id === p.id)];
+        const current = p.media.find((m) => m.id === p.cover_media_id);
+        fillTiles(
+          p,
+          'covers',
+          items.filter(isCover),
+          current
+            ? 'No separate cover yet: the video marked Cover below stands in.'
+            : 'No cover yet. A visible project needs a video: upload a cover here.'
+        );
+        fillTiles(p, 'tiles', items.filter((m) => !isCover(m)), 'No videos or pictures yet.');
+      }
+
+      function fillTiles(p: Project, listId: string, items: Media[], empty: string) {
+        const tiles = document.getElementById(listId);
+        if (!tiles) return;
         if (!items.length) {
-          tiles.innerHTML = '<li class="hint">No videos or pictures yet. A visible project needs at least one ready video for its cover.</li>';
+          const li = document.createElement('li');
+          li.className = 'hint';
+          li.textContent = empty;
+          tiles.replaceChildren(li);
           return;
         }
         tiles.replaceChildren(
@@ -902,7 +946,7 @@ import { site, LANDING } from '../../config/site';
             li.className = 'tile';
             li.dataset.id = m.id;
             const temp = uploading.has(m.id);
-            li.draggable = !temp;
+            li.draggable = !temp && !isCover(m);
 
             const thumb = document.createElement('div');
             thumb.className = 'thumb';
@@ -970,7 +1014,7 @@ import { site, LANDING } from '../../config/site';
               cap.placeholder = 'Caption, e.g. [the journey]';
               cap.value = m.caption ?? '';
               cap.addEventListener('change', () => patchMedia(m, { caption: cap.value || null }));
-              body.append(cap);
+              if (!isCover(m)) body.append(cap);
               if (m.kind === 'image') {
                 const alt = document.createElement('input');
                 alt.type = 'text';
@@ -986,8 +1030,9 @@ import { site, LANDING } from '../../config/site';
               const cb = $<HTMLInputElement>('input', inRow);
               cb.checked = m.in_gallery;
               cb.addEventListener('change', () => patchMedia(m, { in_gallery: cb.checked }));
-              row.append(inRow);
-              if (m.kind === 'video' && p.cover_media_id !== m.id) {
+              if (!isCover(m)) row.append(inRow);
+              // Full-length films are too heavy for the home page background, so they can't be picked as the cover.
+              if (m.kind === 'video' && m.format !== 'film' && m.status === 'ready' && p.cover_media_id !== m.id) {
                 const cover = document.createElement('button');
                 cover.type = 'button';
                 cover.textContent = 'Make cover';
@@ -1031,7 +1076,7 @@ import { site, LANDING } from '../../config/site';
               moves.innerHTML = '<button type="button" aria-label="Move earlier">←</button><button type="button" aria-label="Move later">→</button>';
               const [l, r] = moves.querySelectorAll('button');
               const step = async (s: number) => {
-                const ids = move(p.media, m.id, s);
+                const ids = move(p.media.filter((x) => !isCover(x)), m.id, s);
                 if (!ids) return;
                 ids.forEach((id, i) => (p.media.find((x) => x.id === id)!.sort_order = i));
                 p.media.sort((a, b) => a.sort_order - b.sort_order);
@@ -1040,7 +1085,7 @@ import { site, LANDING } from '../../config/site';
               };
               l.addEventListener('click', () => step(-1));
               r.addEventListener('click', () => step(1));
-              row.append(moves);
+              if (!isCover(m)) row.append(moves);
               body.append(row);
             }
             li.append(thumb, body);
@@ -1086,7 +1131,8 @@ import { site, LANDING } from '../../config/site';
         });
       }
 
-      async function uploadFiles(p: Project, files: File[], opts: { start: string; seconds: number }) {
+      /** Uploads files to a project's row, or as its cover when `cover` says which part of the video to use. */
+      async function uploadFiles(p: Project, files: File[], cover?: { start: string; seconds: number }) {
         for (const file of files) {
           const isVideo = file.type.startsWith('video/');
           const isImage = /^image\/(jpeg|png|webp)$/.test(file.type);
@@ -1094,18 +1140,22 @@ import { site, LANDING } from '../../config/site';
             notice(`${file.name}: only videos and JPG, PNG or WebP pictures can be uploaded${/heic|heif/i.test(file.name) ? ' (convert HEIC photos to JPG first)' : ''}.`);
             continue;
           }
+          if (cover && !isVideo) {
+            notice(`${file.name}: the cover must be a video.`);
+            continue;
+          }
           const tempId = `tmp-${Math.random().toString(36).slice(2)}`;
           const temp: Media = {
             id: tempId,
             project_id: p.id,
             kind: isVideo ? 'video' : 'image',
-            format: '',
+            format: cover ? 'cover' : '',
             r2_prefix: '',
             status: 'uploading',
             error: null,
             caption: null,
             alt: null,
-            in_gallery: true,
+            in_gallery: !cover,
             bytes: null,
             sort_order: 1e9,
             progress: 0,
@@ -1150,8 +1200,7 @@ import { site, LANDING } from '../../config/site';
                 filename: file.name,
                 content_type: file.type || 'video/mp4',
                 size: file.size,
-                clip_start: opts.start,
-                clip_seconds: opts.seconds,
+                ...(cover && { purpose: 'cover', clip_start: cover.start, clip_seconds: cover.seconds }),
               });
               id = start.id;
               await put(start.uploads[0].url, start.uploads[0].headers, file, progress);

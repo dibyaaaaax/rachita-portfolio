@@ -20,7 +20,7 @@ CREATE TABLE media (
   id TEXT PRIMARY KEY,                -- also the R2 folder name: media/<id>/
   project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   kind TEXT NOT NULL,                 -- 'video' | 'image'
-  format TEXT NOT NULL,               -- 'loop-folder' (encode-loop output) | 'mp4' (video.mp4 + poster.jpg) | 'image' (resized set) | 'file' (r2_prefix is one file)
+  format TEXT NOT NULL,               -- 'film' (encode-film output) | 'cover' (encode-loop output, cover only) | 'loop-folder' (encode-loop output, older uploads) | 'mp4' (video.mp4 + poster.jpg) | 'image' (resized set) | 'file' (r2_prefix is one file)
   r2_prefix TEXT NOT NULL,            -- folder in R2, no trailing slash, e.g. media/abc or homepage/1
   status TEXT NOT NULL DEFAULT 'ready',   -- 'uploading' | 'processing' | 'ready' | 'failed'
   source_key TEXT,                    -- uploaded original awaiting processing (deleted once processed)
