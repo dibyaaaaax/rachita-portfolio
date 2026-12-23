@@ -2,8 +2,9 @@
  * Builds the URLs for one scene's video.
  * Base URL: PUBLIC_MEDIA_BASE_URL if set (e.g. in .env or Cloudflare Pages), else MEDIA_BASE_URL in src/config/site.ts.
  *
- * Two ways to give a scene its video (see src/config/site.ts):
+ * Three ways to give a scene its video (see src/config/site.ts):
  *  - `media: 'folder'`   a folder made by scripts/encode-loop: AV1 + MP4 at 1080p/720p, plus posters
+ *  - `film: 'folder'`    a folder made by scripts/encode-film: the whole video with sound, MP4 at 1080p/720p, plus posters
  *  - `video: 'file.mp4'` one MP4 file as-is (optionally with `poster: 'file.jpg'`)
  * A `video` or `poster` value can be a file name in the bucket or a full https:// URL.
  */
@@ -23,7 +24,7 @@ const url = (path: string) => (/^https?:\/\//.test(path) ? path : `${base}/${pat
 /** Full address of a file in the bucket (or a full https:// URL as-is). */
 export const mediaUrl = (path: string) => url(path);
 
-export function loop(scene: Pick<Scene, 'media' | 'video' | 'poster'>) {
+export function loop(scene: Pick<Scene, 'media' | 'film' | 'video' | 'poster'>) {
   if (scene.video) {
     const poster = scene.poster ? url(scene.poster) : undefined;
     return {
@@ -33,7 +34,18 @@ export function loop(scene: Pick<Scene, 'media' | 'video' | 'poster'>) {
       sources: [{ src: url(scene.video), type: 'video/mp4' }] as LoopSource[],
     };
   }
-  if (!scene.media) throw new Error('Each scene needs either `media` (a folder) or `video` (an MP4 file).');
+  if (scene.film) {
+    const dir = url(scene.film);
+    return {
+      poster: scene.poster ? url(scene.poster) : `${dir}/poster.jpg`,
+      posterWebp: scene.poster ? url(scene.poster) : `${dir}/poster.webp`,
+      sources: [
+        { src: `${dir}/film-720.mp4`, type: 'video/mp4', media: SMALL_SCREEN },
+        { src: `${dir}/film-1080.mp4`, type: 'video/mp4' },
+      ] as LoopSource[],
+    };
+  }
+  if (!scene.media) throw new Error('Each scene needs `media` or `film` (a folder) or `video` (an MP4 file).');
 
   const dir = url(scene.media);
   const av1 = 'video/webm; codecs="av01.0.08M.08"';

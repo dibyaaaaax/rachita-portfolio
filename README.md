@@ -42,6 +42,11 @@ Values are file names in the bucket (under `PUBLIC_MEDIA_BASE_URL`) or full `htt
 Every screen then gets that one file, so keep them small (under 10 MB). Moving a scene to an
 encoded `media` folder later gives phones lighter 720p files and AV1.
 
+### Encode a film with sound
+
+`bash scripts/encode-film.sh path/to/film.mov my-film` keeps the full length and sound, and writes
+`film-1080.mp4`, `film-720.mp4` and posters. Use the folder as `film` in a project's gallery.
+
 ### Encode a loop
 
 Needs ffmpeg with libsvtav1 and libx264.

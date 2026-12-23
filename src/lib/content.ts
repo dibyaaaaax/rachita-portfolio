@@ -8,10 +8,11 @@ export type SnapshotMedia = {
   id: string;
   kind: 'video' | 'image';
   /**
-   * 'loop-folder': encode-loop output (AV1 + MP4, 1080p + 720p, posters) · 'mp4': one video.mp4 + poster.jpg
+   * 'film': encode-film output (whole video with sound, 1080p + 720p MP4, posters)
+   * 'cover' and 'loop-folder': encode-loop output (AV1 + MP4, 1080p + 720p, posters) · 'mp4': one video.mp4 + poster.jpg
    * 'image': image-2400.webp, image-1200.webp, image-1200.jpg · 'file': prefix is one file used as-is (e.g. projects/1/2.mov)
    */
-  format: 'loop-folder' | 'mp4' | 'image' | 'file';
+  format: 'film' | 'cover' | 'loop-folder' | 'mp4' | 'image' | 'file';
   prefix: string;
   width: number | null;
   height: number | null;
@@ -41,6 +42,7 @@ export type Snapshot = {
 /** The fields loop() in src/lib/media.ts takes for a video. */
 function videoFields(m: SnapshotMedia) {
   if (m.format === 'file') return { video: m.prefix };
+  if (m.format === 'film') return { film: m.prefix };
   return m.format === 'mp4' ? { video: `${m.prefix}/video.mp4`, poster: `${m.prefix}/poster.jpg` } : { media: m.prefix };
 }
 

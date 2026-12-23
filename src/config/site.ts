@@ -22,6 +22,8 @@ export type Scene = {
   media?: string;
   /** Or: one MP4 file in the bucket (or a full https:// URL), used as-is */
   video?: string;
+  /** Or: a folder made by scripts/encode-film (the whole video with sound) */
+  film?: string;
   /** Optional still shown while the video loads (file in the bucket or full URL) */
   poster?: string;
   kind: 'intro' | 'project';
@@ -98,6 +100,8 @@ export type Project = {
   tags?: string[];
   media?: string;
   video?: string;
+  /** Or: a folder made by scripts/encode-film (the whole video with sound) */
+  film?: string;
   poster?: string;
   /** Shown when "Info" is opened on the project page */
   description?: string;
@@ -112,6 +116,8 @@ export type GalleryItem = {
   media?: string;
   /** One video file in the bucket (MP4, or an H.264 .mov) or a full https:// URL. Plays with sound on loop, one film at a time. */
   video?: string;
+  /** Or: a folder made by scripts/encode-film (the whole video with sound) */
+  film?: string;
   /** Or a still photo instead of a film */
   image?: string;
   poster?: string;
@@ -211,6 +217,7 @@ export function resolvedScenes() {
       year: s.year ?? p?.year,
       media: s.media ?? p?.media,
       video: s.video ?? p?.video,
+      film: s.film ?? p?.film,
       poster: s.poster ?? p?.poster,
       href: s.href ?? (p ? `/projects/${p.slug}/` : undefined),
     };
