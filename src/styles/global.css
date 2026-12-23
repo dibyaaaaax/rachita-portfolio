@@ -596,9 +596,9 @@ body:has(.proj) .top {
   -webkit-backdrop-filter: blur(12px);
 }
 .proj {
-  /* film height for each zoom step, never taller than the room left under the title and Info
+  /* film height, never taller than the room left under the title and Info
      (--fit, set by the page's script); --fw is the first film's width, --fl the last one's */
-  --fh: min(48svh, 40vw, var(--fit, 100svh));
+  --fh: min(62svh, 46vw, var(--fit, 100svh));
   --fw: calc(var(--fh) * (var(--ar-first, 16 / 9)));
   --fl: calc(var(--fh) * (var(--ar-last, 16 / 9)));
   --gap: 20px;
@@ -609,12 +609,6 @@ body:has(.proj) .top {
   flex-direction: column;
   justify-content: flex-end;
   padding: 88px 0 clamp(20px, 4svh, 40px);
-}
-.proj[data-zoom='1'] {
-  --fh: min(62svh, 46vw, var(--fit, 100svh));
-}
-.proj[data-zoom='2'] {
-  --fh: min(76svh, 52vw, var(--fit, 100svh));
 }
 .proj-head {
   width: min(var(--fw), calc(100vw - 2 * var(--gut)));
@@ -764,69 +758,7 @@ body:has(.proj) .top {
   flex: none;
   width: max(0px, calc(100vw - var(--fl) - 2 * var(--gut) - var(--gap)));
 }
-.pctl {
-  /* its own colours, whatever the page sets */
-  --ink: #111;
-  --line: rgb(17 17 17 / 0.14);
-  color: var(--ink);
-  position: fixed;
-  right: 0;
-  bottom: clamp(20px, 4svh, 40px);
-  z-index: 10;
-  display: grid;
-  justify-items: center;
-  width: 60px;
-  padding: 8px 0;
-  background: #fff;
-  border-radius: 18px 0 0 18px;
-  box-shadow: 0 2px 18px rgb(0 0 0 / 0.12);
-}
-.pctl-count {
-  display: grid;
-  justify-items: center;
-  width: 100%;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 6px;
-  margin-bottom: 4px;
-}
-.pctl-count span {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-}
-.pctl-now {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-.pctl button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  color: var(--ink);
-  background: none;
-  border: 0;
-  border-radius: 10px;
-  cursor: pointer;
-}
-.pctl button:hover:not(:disabled) {
-  background: rgb(17 17 17 / 0.06);
-}
-.pctl button:disabled {
-  color: rgb(17 17 17 / 0.25);
-  cursor: default;
-}
-.pctl hr {
-  width: 100%;
-  margin: 4px 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-/* phones: the films stack and the page scrolls; no side control */
+/* phones: the films stack and the page scrolls */
 @media (max-width: 700px) {
   .proj {
     justify-content: flex-start;
@@ -852,8 +784,7 @@ body:has(.proj) .top {
     height: auto;
     aspect-ratio: var(--ar, 16 / 9);
   }
-  .strip-end,
-  .pctl {
+  .strip-end {
     display: none;
   }
 }
