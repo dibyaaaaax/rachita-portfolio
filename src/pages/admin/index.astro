@@ -1,10 +1,10 @@
 ---
 /**
  * Content admin: add and edit projects, upload videos and pictures, set the order, show or hide
- * projects, and publish. Sits behind Cloudflare Access (login by email code); all data goes
+ * projects, edit the About page, and publish. Sits behind Cloudflare Access (login by email code); all data goes
  * through /api/* on the site's Worker (worker/index.ts). Not linked from the site.
  */
-import { site, LANDING } from '../../config/site';
+import { site, aboutDefaults, LANDING } from '../../config/site';
 ---
 
 <!doctype html>
@@ -16,7 +16,7 @@ import { site, LANDING } from '../../config/site';
     <title>Admin | {site.name}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
-  <body data-landing={LANDING}>
+  <body data-landing={LANDING} data-about={JSON.stringify(aboutDefaults)}>
     <header class="bar">
       <h1>{site.name} <span>admin</span></h1>
       <p class="usage" id="usage"></p>
@@ -42,10 +42,13 @@ import { site, LANDING } from '../../config/site';
           <p class="hint">Projects with Home ticked get a full-screen scene, in this order.</p>
           <ol class="plist home" id="homelist"></ol>
         </div>
+
+        <h2 class="sub">Pages</h2>
+        <button id="about-row" class="page-row" type="button"><span class="t">About</span><span class="m">Bio, email and photo</span></button>
       </section>
 
       <section class="editor" id="editor" aria-live="polite">
-        <p class="empty">Pick a project on the left, or make a new one.</p>
+        <p class="empty">Pick a project or page on the left, or make a new project.</p>
       </section>
     </main>
 
@@ -239,6 +242,21 @@ import { site, LANDING } from '../../config/site';
         border-radius: 8px;
         background: #fff;
       }
+      .page-row {
+        display: grid;
+        width: 100%;
+        margin-top: 8px;
+        padding: 8px 12px;
+        text-align: left;
+      }
+      .page-row .t {
+        font-weight: 600;
+      }
+      .page-row .m {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .page-row.sel,
       .prow.sel {
         border-color: var(--ink);
         box-shadow: inset 3px 0 0 var(--ink);
@@ -319,6 +337,22 @@ import { site, LANDING } from '../../config/site';
         gap: 4px;
         font-size: 13px;
         color: var(--muted);
+      }
+      textarea.bio {
+        min-height: 260px;
+      }
+      .about-photo {
+        display: grid;
+        grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .about-photo .side-by {
+        display: grid;
+        gap: 10px;
+      }
+      .about-photo .reset {
+        justify-self: start;
       }
       .fields .wide {
         grid-column: 1 / -1;
@@ -455,6 +489,9 @@ import { site, LANDING } from '../../config/site';
         .fields {
           grid-template-columns: 1fr 1fr;
         }
+        .about-photo {
+          grid-template-columns: minmax(0, 1fr);
+        }
       }
     </style>
 
@@ -490,10 +527,13 @@ import { site, LANDING } from '../../config/site';
         visible: boolean;
         media: Media[];
       };
+      type About = { bio: string | null; email: string | null; photo: { prefix: string; alt: string | null } | null };
+      type Upload = { file: string; url: string; headers: Record<string, string> };
       type State = {
         email: string;
         media_base: string;
         projects: Project[];
+        about: About;
         last_publish: { at: string; error: string | null } | null;
         bytes_used: number;
       };
@@ -502,6 +542,12 @@ import { site, LANDING } from '../../config/site';
       const CATEGORIES = ['Travel', 'Culture', 'Craft & Heritage', 'Documentary', 'Short film'];
       /** Longest project description: the project page's Info panel is laid out to fit this (the API checks it too). */
       const DESCRIPTION_MAX = 1000;
+      /** Longest About bio (the API checks it too). */
+      const BIO_MAX = 3000;
+      /** `selected` holds this instead of a project id while the About page is open. */
+      const ABOUT = 'about';
+      /** What the About page shows for anything not edited here yet (src/config/site.ts). */
+      const aboutDefaults: { bio: string[]; email: string; background: { webp: string } } = JSON.parse(document.body.dataset.about!);
       const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
 
       let state: State;
@@ -537,7 +583,7 @@ import { site, LANDING } from '../../config/site';
           notice((e as Error).message);
           return;
         }
-        if (selected && !state.projects.some((p) => p.id === selected)) selected = null;
+        if (selected && selected !== ABOUT && !state.projects.some((p) => p.id === selected)) selected = null;
         render();
         schedulePoll();
       }
@@ -638,6 +684,7 @@ import { site, LANDING } from '../../config/site';
       }
 
       function renderLists() {
+        $('#about-row').classList.toggle('sel', selected === ABOUT);
         const tpl = $<HTMLTemplateElement>('#row-tpl');
         const list = $('#plist');
         list.replaceChildren(
@@ -756,9 +803,10 @@ import { site, LANDING } from '../../config/site';
 
       function renderEditor() {
         const ed = $('#editor');
+        if (selected === ABOUT) return renderAbout(ed);
         const p = project(selected);
         if (!p) {
-          ed.innerHTML = '<p class="empty">Pick a project on the left, or make a new one.</p>';
+          ed.innerHTML = '<p class="empty">Pick a project or page on the left, or make a new project.</p>';
           return;
         }
         // Keep focus and typing intact when the editor is redrawn for the same project.
@@ -912,6 +960,165 @@ import { site, LANDING } from '../../config/site';
 
         ed.append(head, fields, chead, coverDrop, covers, mhead, drop, tiles);
         renderTiles(p);
+      }
+
+      // ------------------------------------------------------------ About page
+
+      /** Edits not sent yet, by field, so Publish can send them first. */
+      const aboutEdits = new Map<'bio' | 'email' | 'photo_alt', string>();
+      let aboutTimer: number | undefined;
+      let aboutRefused = false;
+      let aboutSaving: Promise<boolean> = Promise.resolve(true);
+
+      /** Sends every waiting About edit, one request after another. False if any was refused. */
+      function saveAbout(): Promise<boolean> {
+        clearTimeout(aboutTimer);
+        aboutSaving = aboutSaving.then(async () => {
+          const status = document.getElementById('about-saved');
+          let ok = true;
+          for (const [key, value] of [...aboutEdits]) {
+            if (status) status.textContent = 'Saving…';
+            try {
+              state.about = await api<About>('about', 'PATCH', { [key]: value });
+              // Typed again meanwhile: that newer text is still waiting for its own save.
+              if (aboutEdits.get(key) === value) aboutEdits.delete(key);
+            } catch (e) {
+              ok = false;
+              notice((e as Error).message);
+            }
+          }
+          if (status) status.textContent = ok ? 'Saved' : 'Not saved';
+          if (ok && aboutRefused) notice(''); // the problem it named is fixed
+          aboutRefused = !ok;
+          return ok;
+        });
+        return aboutSaving;
+      }
+
+      function renderAbout(ed: HTMLElement) {
+        // Already open: leave the text boxes alone so typing isn't lost, and refresh only the photo.
+        if (ed.dataset.id === ABOUT) return renderAboutPhoto();
+        ed.dataset.id = ABOUT;
+        ed.innerHTML = `
+          <div class="ehead">
+            <h2>About</h2>
+            <span class="saved" id="about-saved" role="status"></span>
+            <a href="/about/" target="_blank">/about/</a>
+          </div>`;
+
+        const bio = document.createElement('textarea');
+        bio.className = 'bio';
+        bio.maxLength = BIO_MAX;
+        bio.value = aboutEdits.get('bio') ?? state.about.bio ?? aboutDefaults.bio.join('\n\n');
+        const count = document.createElement('small');
+        count.className = 'count';
+        const showCount = () => (count.textContent = `${bio.value.length} / ${BIO_MAX} characters`);
+        showCount();
+        bio.addEventListener('input', () => {
+          showCount();
+          aboutEdits.set('bio', bio.value);
+          clearTimeout(aboutTimer);
+          aboutTimer = window.setTimeout(saveAbout, 700);
+        });
+        bio.addEventListener('change', saveAbout);
+
+        // Saved on leaving the box, not while typing: half an address would be refused.
+        const email = document.createElement('input');
+        email.type = 'text';
+        email.inputMode = 'email';
+        email.value = aboutEdits.get('email') ?? state.about.email ?? aboutDefaults.email;
+        email.addEventListener('change', () => {
+          aboutEdits.set('email', email.value);
+          saveAbout();
+        });
+
+        const fields = document.createElement('div');
+        fields.className = 'fields';
+        fields.append(field('Bio (leave an empty line between paragraphs)', bio, 'wide', count), field('Contact email', email, 'half'));
+
+        const phead = document.createElement('div');
+        phead.className = 'media-head';
+        phead.innerHTML = '<h3>Background photo</h3><span class="hint">Fills the whole screen behind the text.</span>';
+        const photo = document.createElement('div');
+        photo.className = 'about-photo';
+        photo.id = 'about-photo';
+        ed.append(fields, phead, photo);
+        renderAboutPhoto();
+      }
+
+      function renderAboutPhoto() {
+        const box = document.getElementById('about-photo');
+        if (!box) return;
+        const active = document.activeElement as HTMLElement | null;
+        if (active?.dataset.key && box.contains(active)) return;
+        const { photo } = state.about;
+        const thumb = document.createElement('div');
+        thumb.className = 'thumb';
+        thumb.style.cursor = 'default';
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = photo ? `${state.media_base.replace(/\/$/, '')}/${photo.prefix}/image-1200.webp` : aboutDefaults.background.webp;
+        thumb.append(img);
+
+        const side = document.createElement('div');
+        side.className = 'side-by';
+        side.append(
+          dropZone(
+            `<p><strong>Drop a new photo here</strong>, or <button type="button" class="choose">choose a file</button></p>
+            <p class="hint" id="about-progress">JPG, PNG or WebP. A wide photo at least 2400 pixels across, with a calm right side, keeps the text easy to read.</p>`,
+            'image/jpeg,image/png,image/webp',
+            false,
+            (files) => files[0] && uploadAboutPhoto(files[0])
+          )
+        );
+        if (photo) {
+          const alt = document.createElement('input');
+          alt.type = 'text';
+          alt.dataset.key = 'photo_alt';
+          alt.value = aboutEdits.get('photo_alt') ?? photo.alt ?? '';
+          alt.addEventListener('change', () => {
+            aboutEdits.set('photo_alt', alt.value);
+            saveAbout();
+          });
+          const label = field('What the photo shows (for screen readers)', alt);
+          label.className = 'hint';
+          const reset = document.createElement('button');
+          reset.type = 'button';
+          reset.className = 'reset';
+          reset.textContent = 'Use the original photo';
+          reset.addEventListener('click', async () => {
+            try {
+              await saveAbout();
+              state.about = await api<About>('about', 'PATCH', { photo: null });
+              aboutEdits.delete('photo_alt');
+              renderAboutPhoto();
+            } catch (e) {
+              notice((e as Error).message);
+            }
+          });
+          side.append(label, reset);
+        }
+        box.replaceChildren(thumb, side);
+      }
+
+      async function uploadAboutPhoto(file: File) {
+        if (!isPicture(file)) return notice(notAPicture(file));
+        const progress = (f: number) => {
+          const el = document.getElementById('about-progress');
+          if (el) el.textContent = `Uploading ${Math.round(f * 100)}%`;
+        };
+        try {
+          progress(0);
+          const pic = await pictureFiles(file);
+          const start = await api<{ id: string; uploads: Upload[] }>('about/photo', 'POST');
+          await putPicture(start.uploads, pic.blobs, progress);
+          await saveAbout(); // a description typed for the old photo belongs to the old photo
+          state.about = await api<About>(`about/photo/${start.id}/uploaded`, 'POST', { width: pic.width, height: pic.height });
+          notice('Photo saved. Press Publish to put it on the site.', true);
+        } catch (e) {
+          notice(`${file.name}: ${(e as Error).message}`);
+        }
+        renderAboutPhoto();
       }
 
       const isCover = (m: Media) => m.format === 'cover';
@@ -1119,6 +1326,32 @@ import { site, LANDING } from '../../config/site';
         return blob;
       }
 
+      const isPicture = (file: File) => /^image\/(jpeg|png|webp)$/.test(file.type);
+      const notAPicture = (file: File) =>
+        `${file.name}: only JPG, PNG or WebP pictures can be used${/heic|heif/i.test(file.name) ? ' (convert HEIC photos to JPG first)' : ''}.`;
+
+      /** The three sizes every uploaded picture is stored in, and its size on the site. */
+      async function pictureFiles(file: File) {
+        const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        const blobs: Record<string, Blob> = {
+          'image-2400.webp': await resized(bmp, 2400, 'image/webp', 0.82),
+          'image-1200.webp': await resized(bmp, 1200, 'image/webp', 0.8),
+          'image-1200.jpg': await resized(bmp, 1200, 'image/jpeg', 0.82),
+        };
+        const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+        return { blobs, width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) };
+      }
+
+      async function putPicture(uploads: Upload[], blobs: Record<string, Blob>, progress: (f: number) => void) {
+        const total = Object.values(blobs).reduce((n, b) => n + b.size, 0);
+        let done = 0;
+        for (const u of uploads) {
+          const b = blobs[u.file];
+          await put(u.url, u.headers, b, (f) => progress((done + f * b.size) / total));
+          done += b.size;
+        }
+      }
+
       function put(url: string, headers: Record<string, string>, blob: Blob, onProgress: (f: number) => void) {
         return new Promise<void>((ok, fail) => {
           const xhr = new XMLHttpRequest();
@@ -1135,7 +1368,7 @@ import { site, LANDING } from '../../config/site';
       async function uploadFiles(p: Project, files: File[], cover?: { start: string; seconds: number }) {
         for (const file of files) {
           const isVideo = file.type.startsWith('video/');
-          const isImage = /^image\/(jpeg|png|webp)$/.test(file.type);
+          const isImage = isPicture(file);
           if (!isVideo && !isImage) {
             notice(`${file.name}: only videos and JPG, PNG or WebP pictures can be uploaded${/heic|heif/i.test(file.name) ? ' (convert HEIC photos to JPG first)' : ''}.`);
             continue;
@@ -1172,27 +1405,15 @@ import { site, LANDING } from '../../config/site';
           try {
             let id: string;
             if (isImage) {
-              const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-              const blobs: Record<string, Blob> = {
-                'image-2400.webp': await resized(bmp, 2400, 'image/webp', 0.82),
-                'image-1200.webp': await resized(bmp, 1200, 'image/webp', 0.8),
-                'image-1200.jpg': await resized(bmp, 1200, 'image/jpeg', 0.82),
-              };
-              const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
-              const start = await api<{ id: string; uploads: { file: string; url: string; headers: Record<string, string> }[] }>('uploads', 'POST', {
+              const pic = await pictureFiles(file);
+              const start = await api<{ id: string; uploads: Upload[] }>('uploads', 'POST', {
                 project_id: p.id,
                 kind: 'image',
-                width: Math.round(bmp.width * scale),
-                height: Math.round(bmp.height * scale),
+                width: pic.width,
+                height: pic.height,
               });
               id = start.id;
-              const total = Object.values(blobs).reduce((n, b) => n + b.size, 0);
-              let done = 0;
-              for (const u of start.uploads) {
-                const b = blobs[u.file];
-                await put(u.url, u.headers, b, (f) => progress((done + f * b.size) / total));
-                done += b.size;
-              }
+              await putPicture(start.uploads, pic.blobs, progress);
             } else {
               const start = await api<{ id: string; uploads: { url: string; headers: Record<string, string> }[] }>('uploads', 'POST', {
                 project_id: p.id,
@@ -1235,8 +1456,9 @@ import { site, LANDING } from '../../config/site';
         btn.disabled = true;
         btn.textContent = 'Publishing…';
         try {
+          if (aboutEdits.size && !(await saveAbout())) return;
           const r = await api<{ ok: boolean; error: string | null; projects: number }>('publish', 'POST');
-          if (r.ok) notice(`Published ${r.projects} projects. The site rebuilds now and updates in about two minutes.`, true);
+          if (r.ok) notice(`Published ${r.projects} projects and the About page. The site rebuilds now and updates in about two minutes.`, true);
           else notice(r.error ?? 'Publish did not finish.');
         } catch (e) {
           notice((e as Error).message);
@@ -1253,6 +1475,7 @@ import { site, LANDING } from '../../config/site';
         renderEditor();
       }
 
+      $('#about-row').addEventListener('click', () => select(ABOUT));
       makeSortable($('#plist'), saveProjectOrder);
       makeSortable($('#homelist'), saveHomeOrder);
       load();

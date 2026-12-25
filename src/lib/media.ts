@@ -69,6 +69,7 @@ export function picture(folder: string) {
   const dir = url(folder);
   return {
     src: `${dir}/image-1200.jpg`,
+    webpLarge: `${dir}/image-2400.webp`,
     webpSrcset: `${dir}/image-1200.webp 1200w, ${dir}/image-2400.webp 2400w`,
   };
 }

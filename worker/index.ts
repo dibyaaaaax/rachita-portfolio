@@ -123,6 +123,47 @@ async function getMedia(env: Env, id: string) {
   return m;
 }
 
+type AboutPhoto = { prefix: string; width: number | null; height: number | null; alt: string | null };
+type AboutPage = { bio: string | null; email: string | null; photo: AboutPhoto | null };
+
+/** Longest About bio (same limit in src/pages/admin). */
+const BIO_MAX = 3000;
+
+/** The About page's edits, kept in the settings table. Null = never edited: the site uses its default from src/config/site.ts. */
+async function getAbout(env: Env): Promise<AboutPage> {
+  const rows = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('about_bio', 'about_email', 'about_photo')").all<{ key: string; value: string | null }>();
+  const v = Object.fromEntries(rows.results.map((r) => [r.key, r.value]));
+  return { bio: v.about_bio ?? null, email: v.about_email ?? null, photo: v.about_photo ? JSON.parse(v.about_photo) : null };
+}
+
+async function setSetting(env: Env, key: string, value: string | null) {
+  await env.DB.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, value).run();
+}
+
+async function patchAbout(env: Env, body: Row) {
+  const changes: [string, string | null][] = [];
+  if ('bio' in body) {
+    const bio = String(body.bio ?? '').replace(/\r\n/g, '\n').trim();
+    if (!bio) throw new HttpError(400, 'The bio cannot be empty.');
+    if (bio.length > BIO_MAX) throw new HttpError(400, `The bio can be at most ${BIO_MAX} characters (it has ${bio.length}).`);
+    changes.push(['about_bio', bio]);
+  }
+  if ('email' in body) {
+    const email = String(body.email ?? '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a full email address, such as name@example.com.');
+    changes.push(['about_email', email]);
+  }
+  if ('photo_alt' in body) {
+    const { photo } = await getAbout(env);
+    if (!photo) throw new HttpError(400, 'Upload a photo first.');
+    changes.push(['about_photo', JSON.stringify({ ...photo, alt: String(body.photo_alt ?? '').trim() || null })]);
+  }
+  // Only null is accepted here: it goes back to the original photo. New photos come in through /api/about/photo.
+  if ('photo' in body && body.photo === null) changes.push(['about_photo', null]);
+  for (const [key, value] of changes) await setSetting(env, key, value);
+  return getAbout(env);
+}
+
 async function uniqueSlug(env: Env, wanted: string, exceptId?: string) {
   const base = slugify(wanted);
   for (let n = 1; n < 100; n++) {
@@ -208,6 +249,20 @@ async function signPut(env: Env, key: string, contentType: string) {
   return { url: signed.url, headers: { 'content-type': contentType } };
 }
 
+const signPicture = (env: Env, prefix: string) =>
+  Promise.all(IMAGE_FILES.map(async (f) => ({ file: f, ...(await signPut(env, `${prefix}/${f}`, f.endsWith('.jpg') ? 'image/jpeg' : 'image/webp')) })));
+
+/** Checks that every size of an uploaded picture arrived; returns their total size. */
+async function pictureBytes(env: Env, prefix: string) {
+  let bytes = 0;
+  for (const f of IMAGE_FILES) {
+    const head = await env.MEDIA.head(`${prefix}/${f}`);
+    if (!head) throw new HttpError(409, `The upload of ${f} did not arrive. Try again.`);
+    bytes += head.size;
+  }
+  return bytes;
+}
+
 async function startUpload(env: Env, body: Row) {
   const project = await getProject(env, String(body.project_id));
   const kind = body.kind === 'image' ? 'image' : body.kind === 'video' ? 'video' : null;
@@ -224,10 +279,7 @@ async function startUpload(env: Env, body: Row) {
     )
       .bind(id, project.id, prefix, Number(body.width) || null, Number(body.height) || null, body.caption ?? null, body.alt ?? null, order, now())
       .run();
-    const uploads = await Promise.all(
-      IMAGE_FILES.map(async (f) => ({ file: f, ...(await signPut(env, `${prefix}/${f}`, f.endsWith('.jpg') ? 'image/jpeg' : 'image/webp')) }))
-    );
-    return { id, uploads };
+    return { id, uploads: await signPicture(env, prefix) };
   }
 
   const type = String(body.content_type || '');
@@ -249,16 +301,29 @@ async function startUpload(env: Env, body: Row) {
   return { id, uploads: [{ file: 'source', ...(await signPut(env, sourceKey, type)) }] };
 }
 
+/** Links for uploading a new About photo. Nothing changes until finishAboutPhoto. */
+async function startAboutPhoto(env: Env) {
+  const id = newId();
+  return { id, uploads: await signPicture(env, `about/${id}`) };
+}
+
+/**
+ * Makes an uploaded photo the About photo. The one it replaces stays in R2, because the public page
+ * keeps using it until the next Publish has rebuilt the site.
+ */
+async function finishAboutPhoto(env: Env, id: string, body: Row) {
+  const prefix = `about/${id}`;
+  await pictureBytes(env, prefix);
+  const photo: AboutPhoto = { prefix, width: Number(body.width) || null, height: Number(body.height) || null, alt: null };
+  await setSetting(env, 'about_photo', JSON.stringify(photo));
+  return getAbout(env);
+}
+
 /** Called by the browser once its PUTs finish. Pictures are ready at once; videos go to the processing workflow. */
 async function finishUpload(env: Env, id: string) {
   const m = await getMedia(env, id);
   if (m.kind === 'image') {
-    let bytes = 0;
-    for (const f of IMAGE_FILES) {
-      const head = await env.MEDIA.head(`${m.r2_prefix}/${f}`);
-      if (!head) throw new HttpError(409, `The upload of ${f} did not arrive. Try again.`);
-      bytes += head.size;
-    }
+    const bytes = await pictureBytes(env, String(m.r2_prefix));
     await updateRow(env, 'media', id, { status: 'ready', bytes, error: null });
   } else {
     const head = await env.MEDIA.head(String(m.source_key));
@@ -349,8 +414,8 @@ function timingSafeEqual(a: string, b: string) {
 
 // ---------------------------------------------------------------- publish
 
-/** What the site is built from: visible projects in order, each with its cover and its row of ready media. */
-export function buildSnapshot(projects: ProjectWithMedia[]) {
+/** What the site is built from: the About page's edits, and visible projects in order, each with its cover and its row of ready media. */
+export function buildSnapshot(projects: ProjectWithMedia[], about: AboutPage) {
   const pick = (m: Row) => ({
     id: m.id,
     kind: m.kind,
@@ -365,6 +430,7 @@ export function buildSnapshot(projects: ProjectWithMedia[]) {
   return {
     version: 1,
     generated_at: now(),
+    about,
     projects: visible.map((p) => {
       const ready = (p.media as Row[]).filter((m) => m.status === 'ready');
       const cover = ready.find((m) => m.id === p.cover_media_id && m.kind === 'video') ?? ready.find((m) => m.format === 'cover') ?? ready.find((m) => m.kind === 'video');
@@ -385,8 +451,8 @@ export function buildSnapshot(projects: ProjectWithMedia[]) {
 }
 
 async function publish(env: Env, email: string) {
-  const projects = await listAll(env);
-  const snapshot = buildSnapshot(projects);
+  const [projects, about] = await Promise.all([listAll(env), getAbout(env)]);
+  const snapshot = buildSnapshot(projects, about);
   const missing = snapshot.projects.filter((p) => !p.cover).map((p) => p.title);
   if (missing.length) throw new HttpError(400, `Each visible project needs a ready video for its cover: ${missing.join(', ')}.`);
   const body = JSON.stringify(snapshot, null, 1);
@@ -419,10 +485,11 @@ async function api(req: Request, env: Env): Promise<Response> {
 
   if (path === '/hooks/processed' && method === 'POST') return processedHook(req, env);
 
-  // What the public site is built from: visible projects straight from the database.
+  // What the public site is built from: visible projects and the About page straight from the database.
   // scripts/fetch-content.mjs downloads this before each build.
   if (path === '/content.json' && method === 'GET') {
-    return new Response(JSON.stringify(buildSnapshot(await listAll(env))), {
+    const [projects, about] = await Promise.all([listAll(env), getAbout(env)]);
+    return new Response(JSON.stringify(buildSnapshot(projects, about)), {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
     });
   }
@@ -435,12 +502,13 @@ async function api(req: Request, env: Env): Promise<Response> {
   if (path === '/api/me') return json({ email });
 
   if (path === '/api/state' && method === 'GET') {
-    const [projects, last, usage] = await Promise.all([
+    const [projects, about, last, usage] = await Promise.all([
       listAll(env),
+      getAbout(env),
       env.DB.prepare('SELECT * FROM publishes ORDER BY id DESC LIMIT 1').first<Row>(),
       env.DB.prepare("SELECT COALESCE(SUM(bytes), 0) AS bytes FROM media WHERE r2_prefix LIKE 'media/%'").first<{ bytes: number }>(),
     ]);
-    return json({ email, media_base: env.MEDIA_BASE_URL, projects, last_publish: last, bytes_used: usage?.bytes ?? 0 });
+    return json({ email, media_base: env.MEDIA_BASE_URL, projects, about, last_publish: last, bytes_used: usage?.bytes ?? 0 });
   }
 
   if (path === '/api/projects' && method === 'POST') {
@@ -495,6 +563,10 @@ async function api(req: Request, env: Env): Promise<Response> {
     await reorder(env, 'media', 'sort_order', body.ids);
     return json({ ok: true });
   }
+
+  if (path === '/api/about' && method === 'PATCH') return json(await patchAbout(env, body));
+  if (path === '/api/about/photo' && method === 'POST') return json(await startAboutPhoto(env), 201);
+  if ((m = path.match(/^\/api\/about\/photo\/([a-f0-9]+)\/uploaded$/)) && method === 'POST') return json(await finishAboutPhoto(env, m[1], body));
 
   if (path === '/api/uploads' && method === 'POST') return json(await startUpload(env, body), 201);
 

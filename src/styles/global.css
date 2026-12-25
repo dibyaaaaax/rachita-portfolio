@@ -422,6 +422,10 @@ ol {
   object-fit: cover;
   object-position: 50% 62%;
 }
+/* the crop above suits the original photo; one uploaded in /admin stays centred */
+.aboutbg.uploaded img {
+  object-position: 50% 50%;
+}
 /* a faint cool wash so white text holds on the pale sky */
 .aboutbg::after {
   content: '';

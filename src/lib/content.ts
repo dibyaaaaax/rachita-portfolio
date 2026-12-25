@@ -23,6 +23,13 @@ export type SnapshotMedia = {
 export type Snapshot = {
   version: 1;
   generated_at?: string;
+  /** Edits to the About page; null (or missing, in older snapshots) = use the default in src/config/site.ts */
+  about?: {
+    /** Paragraphs separated by an empty line */
+    bio: string | null;
+    email: string | null;
+    photo: { prefix: string; width: number | null; height: number | null; alt: string | null } | null;
+  } | null;
   projects:
     | {
         slug: string;
