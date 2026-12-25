@@ -91,8 +91,10 @@ three read the bucket's `projects/1/`, `projects/2/` and `projects/3/` folders (
 - **Computers:** hovering a title changes the project (`src/components/ProjectsList.astro`).
 - **iPad-size screens** (701 to 1024px wide, or any larger touch screen): scrolling changes the project,
   and so does hovering when there is a mouse (a small laptop window).
-- **Phones** (up to 700px wide, or a phone on its side): clips stacked on white, each with a play
-  button. The top one plays by default; the one playing is in colour, the rest black and white (`src/components/PhoneProjects.astro`).
+- **Phones** (up to 700px wide, or a phone on its side): clips stacked on white
+  (`src/components/PhoneProjects.astro`). The one in the top spot plays by itself, in colour, and scrolling
+  brings the next one up; the rest are black and white. iPhones in Low Power Mode refuse to start videos,
+  so there the same MP4 is shown as a moving picture, which Safari allows.
 
 ## How the scroll switch works
 
