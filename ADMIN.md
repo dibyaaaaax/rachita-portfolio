@@ -35,7 +35,7 @@ The bucket is `rach-portfolio` (already set in `wrangler.jsonc`).
 ```json
 [
   {
-    "AllowedOrigins": ["https://rachita-portfolio.rachitasulabh-work.workers.dev", "http://localhost:8787"],
+    "AllowedOrigins": ["https://rachitasulabh.com", "https://rachita-portfolio.rachitasulabh-work.workers.dev", "http://localhost:8787"],
     "AllowedMethods": ["GET", "HEAD", "PUT"],
     "AllowedHeaders": ["content-type"],
     "MaxAgeSeconds": 3600
@@ -43,13 +43,11 @@ The bucket is `rach-portfolio` (already set in `wrangler.jsonc`).
 ]
 ```
 
-Add the real domain to `AllowedOrigins` once it is bought.
-
 ## 3. Login (Cloudflare Access, free up to 50 people)
 
 1. Zero Trust > Access > Applications > Add an application > **Self-hosted**.
-2. Name it "Portfolio admin". Add two public hostnames, both on
-   `rachita-portfolio.rachitasulabh-work.workers.dev`: one with path `admin`, one with path `api/*`.
+2. Name it "Portfolio admin". Add four public hostnames: paths `admin` and `api/*` on
+   `rachitasulabh.com`, and the same two on `rachita-portfolio.rachitasulabh-work.workers.dev`.
    (Not the Worker's own Access tab: that would lock the whole site.)
 3. Policy: Allow, Include > Emails > the addresses that may edit. Login method: One-time PIN (a code
    sent by email). If it isn't offered, add it first under Zero Trust > Integrations > Identity
