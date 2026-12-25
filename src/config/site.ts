@@ -67,8 +67,6 @@ export const site = {
   name: 'Rachita Sulabh',
   role: 'Filmmaker and videographer',
   location: 'Based in India, filming anywhere',
-  description:
-    'Rachita is a filmmaker and videographer making brand films, short films, music videos and weddings.',
   email: edits?.email || aboutDefaults.email,
   social: [
     { label: 'Instagram', href: 'https://instagram.com/' },
