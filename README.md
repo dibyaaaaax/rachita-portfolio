@@ -86,6 +86,13 @@ three read the bucket's `projects/1/`, `projects/2/` and `projects/3/` folders (
 `2.mov`, ... in order); `.jpg`/`.png`/`.webp` files show as photos. Give each folder's picture shape
 (e.g. `'3 / 2'`) so nothing is cropped. Projects without a `gallery` show placeholder clips.
 
+## The home page on each screen size
+
+- **Computers:** hovering a title changes the project (`src/components/ProjectsList.astro`).
+- **iPad-size screens** (701 to 1024px wide, or any larger touch screen): scrolling changes the project.
+- **Phones** (up to 700px wide, or a phone on its side): clips stacked on white, each with a play
+  button (`src/components/PhoneProjects.astro`).
+
 ## How the scroll switch works
 
 `src/components/VideoScenes.astro`: one fixed `<video>` per scene stacked behind the
