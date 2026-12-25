@@ -3,14 +3,18 @@
  * The Works list on phones: every project stacked on white, its cover clip across the full width with
  * the title, location (the first tag) and year underneath. The clip in the top spot, right under
  * the header, plays by itself: the first one to begin with, then each next one as scrolling brings it up.
- * The one playing is in colour and the rest are black and white. Play starts any other clip in place,
- * one at a time; tapping it again pauses. The text opens the project's page. Shown and hidden against
- * ProjectsList by the phone media query in global.css.
+ * The one playing is in colour and the rest are black and white. Tapping a project, picture or text,
+ * opens its page. Shown and hidden against ProjectsList by the phone media query in global.css.
  */
 import { projects } from '../config/site';
 import { loop } from '../lib/media';
 
-const items = projects.map((p) => ({ ...p, ...loop(p) }));
+const items = projects.map((p) => {
+  const l = loop(p);
+  // The small MP4, for iPhones in Low Power Mode (see the script).
+  const mp4 = l.sources.find((s) => s.type.startsWith('video/mp4'))?.src;
+  return { ...p, ...l, mp4 };
+});
 ---
 
 <section class="pworks" data-pworks>
@@ -19,32 +23,25 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
     {
       items.map((p) => (
         <li class="pcard">
-          <div class="pclip">
-            {p.poster && (
-              <picture>
-                <source type={p.posterWebp?.endsWith('.webp') ? 'image/webp' : undefined} srcset={p.posterWebp} />
-                {/* lazy also keeps larger screens, where this list is hidden, from downloading them */}
-                <img src={p.poster} alt="" loading="lazy" decoding="async" />
-              </picture>
-            )}
-            <video
-              muted
-              loop
-              playsinline
-              disablepictureinpicture
-              preload="none"
-              aria-hidden="true"
-              data-sources={JSON.stringify(p.sources)}
-            />
-            <button class="pplay" type="button" aria-pressed="false" aria-label={`Play ${p.title}`}>
-              <span>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 4.5v15L19.5 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                </svg>
-              </span>
-            </button>
-          </div>
           <a href={`/projects/${p.slug}/`}>
+            <div class="pclip" data-mp4={p.mp4}>
+              {p.poster && (
+                <picture>
+                  <source type={p.posterWebp?.endsWith('.webp') ? 'image/webp' : undefined} srcset={p.posterWebp} />
+                  {/* lazy also keeps larger screens, where this list is hidden, from downloading them */}
+                  <img src={p.poster} alt="" loading="lazy" decoding="async" />
+                </picture>
+              )}
+              <video
+                muted
+                loop
+                playsinline
+                disablepictureinpicture
+                preload="none"
+                aria-hidden="true"
+                data-sources={JSON.stringify(p.sources)}
+              />
+            </div>
             <span class="pt">{p.title}</span>
             <span class="pm">
               <span>{p.tags?.[0] ?? ''}</span>
@@ -60,65 +57,104 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
 <script>
   import { prepare, setPlaying, stillsOnly } from '../scripts/loop-video';
 
-  const cards = [...document.querySelectorAll<HTMLElement>('[data-pworks] .pcard')].map((el) => ({
-    clip: el.querySelector<HTMLElement>('.pclip')!,
-    video: el.querySelector('video')!,
-    btn: el.querySelector<HTMLButtonElement>('.pplay')!,
+  type Card = { clip: HTMLElement; video: HTMLVideoElement; moving?: HTMLImageElement };
+  const cards: Card[] = [...document.querySelectorAll<HTMLElement>('[data-pworks] .pclip')].map((clip) => ({
+    clip,
+    video: clip.querySelector('video')!,
   }));
-  type Card = (typeof cards)[number];
-  let playing: Card | undefined;
-  let top = -1; // the card in the top spot
   // Same media query as in global.css.
   const phone = matchMedia('(max-width: 700px), (max-height: 499px) and (hover: none)');
+  let top = -1; // the card in the top spot: the one playing
+  let refused = false; // the browser won't let videos start by themselves
 
-  function play(next: Card | undefined) {
-    playing = next;
-    for (const c of cards) {
-      const on = c === next;
-      if (on) prepare(c.video);
-      setPlaying(c.video, on);
-      c.clip.classList.toggle('on', on);
-      c.clip.classList.remove('held');
-      c.btn.setAttribute('aria-pressed', String(on));
+  /**
+   * iPhones in Low Power Mode refuse to start any video without a tap. Safari does keep MP4s shown as
+   * pictures moving there, so the clip is shown that way instead. Browsers that can't do that fail to
+   * load it and the still stays up.
+   */
+  function asPicture(c: Card) {
+    if (!c.moving && c.clip.dataset.mp4) {
+      c.moving = new Image();
+      c.moving.alt = '';
+      c.moving.src = c.clip.dataset.mp4;
     }
-    // iPhones in Low Power Mode refuse to autoplay: bring the play button back.
-    if (next && !stillsOnly && !document.hidden)
-      next.video.play().catch((e: DOMException) => {
-        if (e.name !== 'NotAllowedError' || playing !== next) return;
-        playing = undefined;
-        next.clip.classList.add('held');
-        next.btn.setAttribute('aria-pressed', 'false');
-      });
+    return c.moving;
   }
 
-  /** Play the clip nearest the top spot, as soon as it takes over from the one before. */
+  /** Get a clip loading ahead of its turn. */
+  function warm(c: Card | undefined) {
+    if (!c || stillsOnly) return;
+    if (refused) asPicture(c);
+    else prepare(c.video);
+  }
+
+  async function start(c: Card) {
+    if (stillsOnly || document.hidden) return; // a hidden tab starts it on return
+    if (!refused) {
+      prepare(c.video);
+      try {
+        return await c.video.play();
+      } catch (e) {
+        if ((e as DOMException).name !== 'NotAllowedError') return;
+        refused = true;
+      }
+    }
+    const img = asPicture(c);
+    if (!img) return;
+    const show = () => c === cards[top] && c.clip.append(img);
+    if (img.complete && img.naturalWidth) show();
+    else img.addEventListener('load', show, { once: true });
+  }
+
+  /** Make a card the current one (-1: none): it plays in colour and the others stop. */
+  function setTop(i: number) {
+    top = i;
+    cards.forEach((c, j) => {
+      c.clip.classList.toggle('on', j === i);
+      if (j === i) return;
+      setPlaying(c.video, false);
+      c.moving?.remove();
+    });
+    if (i < 0) return;
+    start(cards[i]);
+    setTimeout(() => top === i && warm(cards[i + 1]), 400); // so the next one starts at once
+  }
+
+  /** The clip nearest the top spot plays, as soon as it takes over from the one before. */
   function followScroll() {
     if (!phone.matches) return;
     const spot = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     const away = cards.map((c) => Math.abs(c.clip.getBoundingClientRect().top - spot));
     const i = away.indexOf(Math.min(...away));
-    if (i === top) return; // a clip the visitor paused or started stays that way until the next one comes up
-    top = i;
-    play(cards[i]);
-    setTimeout(() => top === i && prepare(cards[i + 1]?.video), 400); // so the next one starts at once
+    if (i !== top) setTop(i);
   }
 
-  // A clip that has scrolled off the screen stops, and so does one hidden by turning to a larger layout.
-  const away = new IntersectionObserver((entries) => {
-    for (const e of entries) if (!e.isIntersecting && playing?.clip === e.target) play(undefined);
-  });
-  for (const c of cards) {
-    c.btn.hidden = stillsOnly; // reduced-motion and data-saver visitors get the still
-    c.btn.addEventListener('click', () => play(c === playing ? undefined : c));
-    // the still stays up until the clip has a picture to show
-    c.video.addEventListener('playing', () => c.clip.classList.add('ready'));
-    away.observe(c.clip);
-  }
+  // the still stays up until the clip has a picture to show
+  for (const c of cards) c.video.addEventListener('playing', () => c.clip.classList.add('ready'));
+
   addEventListener('scroll', followScroll, { passive: true });
   phone.addEventListener('change', () => {
-    top = -1; // turned from or to a larger layout: start again from whatever is on top
+    setTop(-1); // turned from or to a larger layout: start again from whatever is on top
     followScroll();
   });
+  // Coming back to the tab, or Back from a project page, picks up where it stopped.
+  const resume = () => {
+    if (top < 0) return;
+    if (document.hidden) setPlaying(cards[top].video, false);
+    else start(cards[top]);
+  };
+  document.addEventListener('visibilitychange', resume);
+  addEventListener('pageshow', (e) => e.persisted && resume());
+  // Last resort where videos were refused and pictures can't move either: a touch may start the video.
+  addEventListener(
+    'touchend',
+    () => {
+      const c = cards[top];
+      if (!refused || !c || c.moving?.isConnected) return;
+      prepare(c.video);
+      c.video.play().catch(() => {});
+    },
+    { passive: true }
+  );
   followScroll();
-  document.addEventListener('visibilitychange', () => playing && setPlaying(playing.video, !document.hidden));
 </script>
