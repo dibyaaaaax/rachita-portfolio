@@ -772,6 +772,13 @@ body:has(.proj) .top {
   .pinfo {
     width: auto;
     max-height: none;
+    overflow: visible; /* nothing to scroll, and it would clip the close button */
+  }
+  /* closed, Info still takes up its space, so opening it fills the gap and the films stay put */
+  .pinfo[hidden] {
+    display: block;
+    visibility: hidden;
+    animation: none;
   }
   .proj-head {
     width: auto;
