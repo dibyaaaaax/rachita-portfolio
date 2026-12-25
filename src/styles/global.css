@@ -881,24 +881,15 @@ body:has(.proj) .top {
   font-size: calc(var(--wf) * 0.6);
   font-variant-numeric: tabular-nums;
 }
-/* the header on this page: dark text over the light-toned films, as in the mockup */
+/* the header on this page: white text over the films, like the list; the usual soft shade keeps it readable on pale skies */
 body:has(.works) .top,
 [data-view='list'] .top {
-  background: none;
-  --ink: #111;
+  --ink: #fff;
 }
 @media (max-width: 900px) {
   .wui {
     --wx: var(--gut);
     --ww: calc(100vw - 2 * var(--gut));
     --wf: 17px;
-  }
-  body:has(.works) .top .menu,
-  [data-view='list'] .top .menu {
-    border-color: rgb(17 17 17 / 0.3);
-  }
-  body:has(.works) .top nav,
-  [data-view='list'] .top nav {
-    --ink: #f3efe8; /* the open menu sits on the dark page colour */
   }
 }
