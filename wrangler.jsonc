@@ -5,6 +5,13 @@
   "name": "rachita-portfolio",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-17",
+  // Public addresses. The domain must be active in this Cloudflare account, or the deploy fails.
+  "routes": [
+    { "pattern": "rachitasulabh.com", "custom_domain": true },
+    { "pattern": "www.rachitasulabh.com", "custom_domain": true }
+  ],
+  // Keep the workers.dev address on too: builds read /content.json from it and the video workflow calls it back.
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
