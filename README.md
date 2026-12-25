@@ -92,7 +92,8 @@ three read the bucket's `projects/1/`, `projects/2/` and `projects/3/` folders (
 - **iPad-size screens** (701 to 1024px wide, or any larger touch screen): scrolling changes the project,
   and so does hovering when there is a mouse (a small laptop window).
 - **Phones** (up to 700px wide, or a phone on its side): clips stacked on white, each with a play
-  button. The top one plays by default; the one playing is in colour, the rest black and white (`src/components/PhoneProjects.astro`).
+  button. The one in the top spot plays by itself and scrolling brings the next one up; the one
+  playing is in colour, the rest black and white (`src/components/PhoneProjects.astro`).
 
 ## How the scroll switch works
 
