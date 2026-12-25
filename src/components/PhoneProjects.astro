@@ -1,7 +1,8 @@
 ---
 /**
  * The Works list on phones: every project stacked on white, its cover clip across the full width with
- * the title, location (the first tag) and year underneath. Play starts that clip in place, one at a
+ * the title, location (the first tag) and year underneath. The top clip plays by default. The one
+ * playing is in colour and the rest are black and white. Play starts a clip in place, one at a
  * time; tapping it again pauses. The text opens the project's page. Shown and hidden against
  * ProjectsList by the phone media query in global.css.
  */
@@ -65,6 +66,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
   }));
   type Card = (typeof cards)[number];
   let playing: Card | undefined;
+  let untouched = true; // until the visitor plays or pauses something, the top clip plays whenever it is in view
 
   function play(next: Card | undefined) {
     playing = next;
@@ -73,17 +75,32 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
       if (on) prepare(c.video);
       setPlaying(c.video, on);
       c.clip.classList.toggle('on', on);
+      c.clip.classList.remove('held');
       c.btn.setAttribute('aria-pressed', String(on));
     }
+    // iPhones in Low Power Mode refuse to autoplay: bring the play button back.
+    if (next && !stillsOnly && !document.hidden)
+      next.video.play().catch((e: DOMException) => {
+        if (e.name !== 'NotAllowedError' || playing !== next) return;
+        playing = undefined;
+        next.clip.classList.add('held');
+        next.btn.setAttribute('aria-pressed', 'false');
+      });
   }
 
   // A clip that has scrolled off the screen stops, and so does one hidden by turning to a larger layout.
   const away = new IntersectionObserver((entries) => {
-    for (const e of entries) if (!e.isIntersecting && playing?.clip === e.target) play(undefined);
+    for (const e of entries) {
+      if (!e.isIntersecting && playing?.clip === e.target) play(undefined);
+      else if (e.isIntersecting && untouched && e.target === cards[0].clip) play(cards[0]);
+    }
   });
   for (const c of cards) {
     c.btn.hidden = stillsOnly; // reduced-motion and data-saver visitors get the still
-    c.btn.addEventListener('click', () => play(c === playing ? undefined : c));
+    c.btn.addEventListener('click', () => {
+      untouched = false;
+      play(c === playing ? undefined : c);
+    });
     // the still stays up until the clip has a picture to show
     c.video.addEventListener('playing', () => c.clip.classList.add('ready'));
     away.observe(c.clip);

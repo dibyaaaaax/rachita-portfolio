@@ -3,7 +3,7 @@
  * Projects page: the current project's loop fills the screen behind a centred list of titles and
  * locations (the first tag). The current project is bright and the rest are dimmed. Hovering a row or
  * the arrow keys change the current project; clicking a row opens its page. On iPad-size screens
- * there is no hover, so the list stays put and scrolling the page moves through the projects. Phones
+ * scrolling the page moves through the projects as well (touch screens have no hover) while the list stays put. Phones
  * show PhoneProjects instead. Projects and their
  * order come from the database (via src/config/site.ts).
  */
@@ -65,10 +65,18 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
   /** Scroll distance from one project to the next. */
   const stepSize = () => section.offsetHeight / (rows.length + 1.5);
   let step = 0;
-  /** Change project: directly, or by moving the page to its place when scrolling decides. */
+  /**
+   * Change project. Where scrolling also picks the project, the page moves to that project's place too
+   * (nothing visibly shifts), so scrolling carries on from the one hovered or stepped to.
+   */
   function go(i: number) {
     i = Math.max(0, Math.min(rows.length - 1, i));
-    if (byScroll.matches) scrollTo({ top: i * step, behavior: 'instant' });
+    if (byScroll.matches) {
+      // Through Lenis when it runs, so a glide still in progress stops instead of pulling the page back.
+      const { lenis } = window as Window & { lenis?: { scrollTo: (top: number, o: { immediate: boolean }) => void } };
+      if (lenis) lenis.scrollTo(i * step, { immediate: true });
+      else scrollTo({ top: i * step, behavior: 'instant' });
+    }
     show(i);
   }
 
@@ -92,7 +100,7 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
   }
 
   rows.forEach((r, i) => {
-    r.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && !byScroll.matches && show(i));
+    r.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && go(i));
     r.addEventListener('focusin', () => go(i));
   });
   addEventListener('keydown', (e) => {

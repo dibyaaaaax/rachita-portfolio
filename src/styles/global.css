@@ -883,7 +883,7 @@ body:has(.proj) .top {
   font-size: calc(var(--wf) * 0.6);
   font-variant-numeric: tabular-nums;
 }
-/* iPad-size screens: no hover, so the page gets extra height and scrolling it moves through the
+/* iPad-size screens: touch has no hover, so the page gets extra height and scrolling it moves through the
    projects while the films and the list stay put. 40svh of scroll per project, plus the screen itself
    (2.5 x 40svh). Same media query as in ProjectsList.astro. */
 @media (min-width: 701px) and (min-height: 500px) and (max-width: 1024px),
@@ -953,6 +953,16 @@ body:has(.works) .top,
     height: 100%;
     object-fit: cover;
   }
+  /* only the clip that is playing is in colour */
+  .pclip img,
+  .pclip video {
+    filter: grayscale(1);
+    transition: filter 0.4s ease;
+  }
+  .pclip.on img,
+  .pclip.on video {
+    filter: none;
+  }
   .pclip video {
     opacity: 0;
   }
@@ -992,7 +1002,7 @@ body:has(.works) .top,
     height: 30px;
   }
   /* the button steps aside while its clip plays; tapping the picture pauses */
-  .pclip.on .pplay span {
+  .pclip.on:not(.held) .pplay span {
     opacity: 0;
   }
   .pcard a {
