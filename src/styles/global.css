@@ -933,14 +933,19 @@ body:has(.works) .top,
   .works {
     display: none;
   }
+  /* the top spot, right under the header; the script reads it from here */
+  html:has(.pworks) {
+    scroll-padding-top: 96px;
+  }
   .pworks {
+    --clip: min(53.34vw, 78svh);
     display: block;
-    padding: 96px 0 72px;
+    /* room after the last clip (and its 68px of text) so it can reach the top spot too */
+    padding: 96px 0 max(72px, calc(100lvh - 96px - var(--clip) - 68px));
   }
   .pclip {
     position: relative;
-    aspect-ratio: 15 / 8;
-    max-height: 78svh; /* on its side, a clip and its title still fit */
+    height: var(--clip); /* 15:8, but on its side a clip and its title still fit */
     width: 100%;
     overflow: hidden;
     background: #e9e7e3;
@@ -1020,5 +1025,14 @@ body:has(.works) .top,
     justify-content: space-between;
     font-size: 13px;
     color: var(--dim);
+  }
+}
+/* swipes settle with a clip in the top spot; touch only, as snapping fights the smooth wheel scrolling */
+@media (max-width: 700px) and (hover: none), (max-height: 499px) and (hover: none) {
+  html:has(.pworks) {
+    scroll-snap-type: y mandatory;
+  }
+  .pcard {
+    scroll-snap-align: start;
   }
 }

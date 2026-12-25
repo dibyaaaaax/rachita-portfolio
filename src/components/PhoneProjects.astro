@@ -1,9 +1,10 @@
 ---
 /**
  * The Works list on phones: every project stacked on white, its cover clip across the full width with
- * the title, location (the first tag) and year underneath. The top clip plays by default. The one
- * playing is in colour and the rest are black and white. Play starts a clip in place, one at a
- * time; tapping it again pauses. The text opens the project's page. Shown and hidden against
+ * the title, location (the first tag) and year underneath. The clip in the top spot, right under
+ * the header, plays by itself: the first one to begin with, then each next one as scrolling brings it up.
+ * The one playing is in colour and the rest are black and white. Play starts any other clip in place,
+ * one at a time; tapping it again pauses. The text opens the project's page. Shown and hidden against
  * ProjectsList by the phone media query in global.css.
  */
 import { projects } from '../config/site';
@@ -66,7 +67,9 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
   }));
   type Card = (typeof cards)[number];
   let playing: Card | undefined;
-  let untouched = true; // until the visitor plays or pauses something, the top clip plays whenever it is in view
+  let top = -1; // the card in the top spot
+  // Same media query as in global.css.
+  const phone = matchMedia('(max-width: 700px), (max-height: 499px) and (hover: none)');
 
   function play(next: Card | undefined) {
     playing = next;
@@ -88,22 +91,34 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
       });
   }
 
+  /** Play the clip nearest the top spot, as soon as it takes over from the one before. */
+  function followScroll() {
+    if (!phone.matches) return;
+    const spot = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const away = cards.map((c) => Math.abs(c.clip.getBoundingClientRect().top - spot));
+    const i = away.indexOf(Math.min(...away));
+    if (i === top) return; // a clip the visitor paused or started stays that way until the next one comes up
+    top = i;
+    play(cards[i]);
+    setTimeout(() => top === i && prepare(cards[i + 1]?.video), 400); // so the next one starts at once
+  }
+
   // A clip that has scrolled off the screen stops, and so does one hidden by turning to a larger layout.
   const away = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting && playing?.clip === e.target) play(undefined);
-      else if (e.isIntersecting && untouched && e.target === cards[0].clip) play(cards[0]);
-    }
+    for (const e of entries) if (!e.isIntersecting && playing?.clip === e.target) play(undefined);
   });
   for (const c of cards) {
     c.btn.hidden = stillsOnly; // reduced-motion and data-saver visitors get the still
-    c.btn.addEventListener('click', () => {
-      untouched = false;
-      play(c === playing ? undefined : c);
-    });
+    c.btn.addEventListener('click', () => play(c === playing ? undefined : c));
     // the still stays up until the clip has a picture to show
     c.video.addEventListener('playing', () => c.clip.classList.add('ready'));
     away.observe(c.clip);
   }
+  addEventListener('scroll', followScroll, { passive: true });
+  phone.addEventListener('change', () => {
+    top = -1; // turned from or to a larger layout: start again from whatever is on top
+    followScroll();
+  });
+  followScroll();
   document.addEventListener('visibilitychange', () => playing && setPlaying(playing.video, !document.hidden));
 </script>
