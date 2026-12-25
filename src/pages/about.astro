@@ -3,9 +3,12 @@ import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import About from '../components/About.astro';
 import { site } from '../config/site';
+import { picture } from '../lib/media';
+
+const { photo, background } = site.about;
 ---
 
-<Base title={`About | ${site.name}`} preloadImage={site.about.background.webp}>
+<Base title={`About | ${site.name}`} preloadImage={photo ? picture(photo.prefix).webpLarge : background.webp}>
   <Header />
   <main class="aboutpage">
     <About />

@@ -1,8 +1,8 @@
 /**
- * Site-wide text and settings live here. Projects and their videos and pictures come from the
- * content database through /admin: each Publish writes content/site.json to R2, and the build
- * downloads it (scripts/fetch-content.mjs). Until the first Publish, the placeholder projects
- * below are used.
+ * Site-wide text and settings live here. Projects with their videos and pictures, and the About page's
+ * bio, email and photo, come from the content database through /admin: each Publish writes
+ * content/site.json to R2, and the build downloads it (scripts/fetch-content.mjs). Until the first Publish, the placeholder projects
+ * and About text below are used.
  */
 import { fromSnapshot, type Snapshot } from '../lib/content';
 
@@ -49,13 +49,27 @@ export type Scene = {
 export const LANDING: 'works' | 'scenes' = 'works';
 const worksHref = LANDING === 'works' ? '/' : '/projects/';
 
+/** The About page until it is edited in /admin (and what "Use the original photo" there goes back to). */
+export const aboutDefaults = {
+  email: 'rachitasulabh@gmail.com',
+  bio: [
+    'Born and raised in Nepal, Rachita Sulabh is an architect and visual storyteller working across Nepal and India. Growing up in Kathmandu, Nepal and later living in different parts of India like Delhi, Mumbai and Auroville, she has always been fascinated by different cultures and ways of living. She explores the relationship between cultural identity and the built environment.',
+    'Her work centres on the quiet observation of daily life, isolating moments where time feels still. Through the unforced details of the everyday, she documents the small, ordinary moments that are common to human experiences.',
+  ],
+  /** In public/ */
+  background: { webp: '/about/bg.webp', jpg: '/about/bg.jpg', alt: 'Rachita looking out over the hills and snow peaks of Upper Mustang' },
+};
+const edits = snapshot?.about;
+/** An empty line starts a new paragraph. */
+const paragraphs = (text: string) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
 export const site = {
   name: 'Rachita Sulabh',
   role: 'Filmmaker and videographer',
   location: 'Based in India, filming anywhere',
   description:
     'Rachita is a filmmaker and videographer making brand films, short films, music videos and weddings.',
-  email: 'rachitasulabh@gmail.com',
+  email: edits?.email || aboutDefaults.email,
   social: [
     { label: 'Instagram', href: 'https://instagram.com/' },
     { label: 'Vimeo', href: 'https://vimeo.com/' },
@@ -72,12 +86,11 @@ export const site = {
   },
   about: {
     /** The About page's bio, one string per paragraph */
-    bio: [
-      'Born and raised in Nepal, Rachita Sulabh is an architect and visual storyteller working across Nepal and India. Growing up in Kathmandu, Nepal and later living in different parts of India like Delhi, Mumbai and Auroville, she has always been fascinated by different cultures and ways of living. She explores the relationship between cultural identity and the built environment.',
-      'Her work centres on the quiet observation of daily life, isolating moments where time feels still. Through the unforced details of the everyday, she documents the small, ordinary moments that are common to human experiences.',
-    ],
-    /** Full-screen picture behind the About page (in public/) */
-    background: { webp: '/about/bg.webp', jpg: '/about/bg.jpg', alt: 'Rachita looking out over the hills and snow peaks of Upper Mustang' },
+    bio: edits?.bio ? paragraphs(edits.bio) : aboutDefaults.bio,
+    /** Full-screen picture behind the About page */
+    background: aboutDefaults.background,
+    /** Or: the photo uploaded through /admin, which takes its place (folder in R2, like a project's pictures) */
+    photo: edits?.photo ?? null,
     statement:
       'I shoot and edit films that feel lived in: brand stories, short fiction, music videos and weddings. I work as a one-person crew or lead a small team, from first idea to final grade.',
     services: ['Direction', 'Cinematography', 'Editing', 'Colour grading', 'Drone', 'Wedding films'],

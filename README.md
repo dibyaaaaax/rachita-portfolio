@@ -16,8 +16,8 @@ Node 22 or newer.
 
 ## Swap in real content
 
-Everything the page says is in `src/config/site.ts`: name, intro line, about text,
-services, email, social links and the list of scroll scenes. Each scene names a
+Most of what the page says is in `src/config/site.ts`: name, intro line,
+services, social links and the list of scroll scenes. Each scene names a
 **media folder**; the page loads these files from it:
 
 | File | What |
@@ -104,8 +104,8 @@ Every push to `main` redeploys. Node version comes from `.node-version`.
 
 ## Projects come from the content admin
 
-Projects, their videos and pictures, their order and whether they show live in the D1 database
-and are managed at `/admin` (see [ADMIN.md](ADMIN.md) for setup). The live Worker serves the
+Projects, their videos and pictures, their order and whether they show, and the About page's bio,
+email and photo live in the D1 database and are managed at `/admin` (see [ADMIN.md](ADMIN.md) for setup). The live Worker serves the
 visible projects at `/content.json`, straight from the database, and `npm run build` downloads it
 first (`scripts/fetch-content.mjs`), so every build shows the database as it is. Publish in
 /admin triggers that build. Until the database is reachable, the projects in `src/config/site.ts`

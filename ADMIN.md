@@ -1,6 +1,6 @@
 # Content admin: setup
 
-`/admin` is where projects, videos and pictures are managed. Projects and their order live in a
+`/admin` is where projects, videos, pictures and the About page are managed. Projects, their order and the About page's text live in a
 Cloudflare D1 database, files live in the R2 bucket, and **Publish** rebuilds the site from them.
 
 ```
@@ -13,7 +13,7 @@ R2: uploads/<id>/source.mov
 
 The site is built from the database: the live Worker serves the visible projects at
 `/content.json` and every build reads it. Until these steps are done, the site uses the projects
-in `src/config/site.ts`.
+and About text in `src/config/site.ts`.
 Every step is in the Cloudflare dashboard (dash.cloudflare.com) or GitHub, plus a few commands run
 in this folder after `npx wrangler login`.
 
@@ -106,6 +106,10 @@ placeholders to the database.
   at once.
 - Each tile in the row has a caption, an "In the row" switch and Delete. A visible project needs a
   ready video for its cover; until a cover is uploaded, a video from the row stands in.
+- **About** (under Pages) holds the About page's bio, contact email and background photo. An empty line
+  in the bio starts a new paragraph. A new photo is resized in the browser into `about/<id>/` in R2 and
+  is centred on screen; **Use the original photo** goes back to the one in `public/about/`. Replaced
+  photos stay in R2. Anything not edited yet comes from `aboutDefaults` in `src/config/site.ts`.
 - Edits save as you go, but the public site changes only on **Publish** (about two minutes).
   Every publish also keeps a dated copy in `content/history/` in R2.
 
