@@ -3,6 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import Header from '../Header.astro';
 import ProjectsList from '../ProjectsList.astro';
+import PhoneProjects from '../PhoneProjects.astro';
 import { projects, site } from '../../config/site';
 import { loop } from '../../lib/media';
 
@@ -16,6 +17,7 @@ const { home = false } = Astro.props;
   <Header />
   <main>
     <ProjectsList />
+    <PhoneProjects />
   </main>
   {
     home && (

@@ -2,7 +2,9 @@
 /**
  * Projects page: the current project's loop fills the screen behind a centred list of titles and
  * locations (the first tag). The current project is bright and the rest are dimmed. Hovering a row or
- * the arrow keys change the current project; clicking a row opens its page. Projects and their
+ * the arrow keys change the current project; clicking a row opens its page. On iPad-size screens
+ * there is no hover, so the list stays put and scrolling the page moves through the projects. Phones
+ * show PhoneProjects instead. Projects and their
  * order come from the database (via src/config/site.ts).
  */
 import { projects } from '../config/site';
@@ -11,7 +13,7 @@ import { loop } from '../lib/media';
 const items = projects.map((p) => ({ ...p, ...loop(p) }));
 ---
 
-<section class="works wui" data-works>
+<section class="works wui" data-works style={`--n:${items.length}`}>
   <div class="wstage" aria-hidden="true">
     {
       items.map((p, i) => (
@@ -52,7 +54,23 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
   const section = document.querySelector<HTMLElement>('[data-works]')!;
   const videos = [...section.querySelectorAll<HTMLVideoElement>('.wloop')];
   const rows = [...section.querySelectorAll<HTMLElement>('[data-row]')];
+  const list = section.querySelector<HTMLElement>('.wlist')!;
   let current = -1;
+
+  // iPad-size screens: the page is taller than the screen and its scroll position picks the project.
+  // Keep in step with the same media query in global.css.
+  const byScroll = matchMedia('(min-width: 701px) and (min-height: 500px) and (max-width: 1024px), (min-width: 701px) and (min-height: 500px) and (hover: none)');
+  // Phones hide this list (PhoneProjects takes over), so none of its videos should load there.
+  const phone = matchMedia('(max-width: 700px), (max-height: 499px) and (hover: none)');
+  /** Scroll distance from one project to the next. */
+  const stepSize = () => section.offsetHeight / (rows.length + 1.5);
+  let step = 0;
+  /** Change project: directly, or by moving the page to its place when scrolling decides. */
+  function go(i: number) {
+    i = Math.max(0, Math.min(rows.length - 1, i));
+    if (byScroll.matches) scrollTo({ top: i * step, behavior: 'instant' });
+    show(i);
+  }
 
   function show(i: number) {
     i = Math.max(0, Math.min(rows.length - 1, i));
@@ -65,22 +83,43 @@ const items = projects.map((p) => ({ ...p, ...loop(p) }));
       else setTimeout(() => j !== current && setPlaying(v, false), 600); // after the crossfade
     });
     rows.forEach((r, j) => r.classList.toggle('on', j === i));
-    rows[i].scrollIntoView({ block: 'nearest' });
+    // Only the list itself scrolls (when it is too long for the screen), never the page.
+    const row = rows[i];
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
     setTimeout(() => prepare(videos[i + 1]), 400); // warm up the next one so stepping down is instant
   }
 
   rows.forEach((r, i) => {
-    r.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(i));
-    r.addEventListener('focusin', () => show(i));
+    r.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && !byScroll.matches && show(i));
+    r.addEventListener('focusin', () => go(i));
   });
   addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') show(current + 1);
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') show(current - 1);
+    if (phone.matches) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') go(current + 1);
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') go(current - 1);
     else if (e.key === 'Enter' && document.activeElement === document.body) rows[current]?.querySelector('a')?.click();
     else return;
     e.preventDefault();
   });
 
-  show(0);
-  document.addEventListener('visibilitychange', () => videos[current] && setPlaying(videos[current], !document.hidden));
+  addEventListener('scroll', () => byScroll.matches && show(Math.round(scrollY / step)), { passive: true });
+  // Turning the iPad or resizing keeps the same project. Browser bars sliding away don't change the step.
+  addEventListener('resize', () => {
+    if (phone.matches) return;
+    const next = stepSize();
+    if (Math.abs(next - step) < 1) return;
+    step = next;
+    if (byScroll.matches) go(current);
+  });
+
+  function start() {
+    step = stepSize();
+    show(byScroll.matches ? Math.round(scrollY / step) : Math.max(0, current)); // coming Back lands on the project you left
+    setPlaying(videos[current], true);
+  }
+  if (!phone.matches) start();
+  phone.addEventListener('change', () => (phone.matches ? videos.forEach((v) => setPlaying(v, false)) : start()));
+  document.addEventListener('visibilitychange', () => !phone.matches && videos[current] && setPlaying(videos[current], !document.hidden));
 </script>

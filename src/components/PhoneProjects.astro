@@ -1,0 +1,92 @@
+---
+/**
+ * The Works list on phones: every project stacked on white, its cover clip across the full width with
+ * the title, location (the first tag) and year underneath. Play starts that clip in place, one at a
+ * time; tapping it again pauses. The text opens the project's page. Shown and hidden against
+ * ProjectsList by the phone media query in global.css.
+ */
+import { projects } from '../config/site';
+import { loop } from '../lib/media';
+
+const items = projects.map((p) => ({ ...p, ...loop(p) }));
+---
+
+<section class="pworks" data-pworks>
+  <h1 class="sr-only">Works</h1>
+  <ol>
+    {
+      items.map((p) => (
+        <li class="pcard">
+          <div class="pclip">
+            {p.poster && (
+              <picture>
+                <source type={p.posterWebp?.endsWith('.webp') ? 'image/webp' : undefined} srcset={p.posterWebp} />
+                {/* lazy also keeps larger screens, where this list is hidden, from downloading them */}
+                <img src={p.poster} alt="" loading="lazy" decoding="async" />
+              </picture>
+            )}
+            <video
+              muted
+              loop
+              playsinline
+              disablepictureinpicture
+              preload="none"
+              aria-hidden="true"
+              data-sources={JSON.stringify(p.sources)}
+            />
+            <button class="pplay" type="button" aria-pressed="false" aria-label={`Play ${p.title}`}>
+              <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 4.5v15L19.5 12z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </button>
+          </div>
+          <a href={`/projects/${p.slug}/`}>
+            <span class="pt">{p.title}</span>
+            <span class="pm">
+              <span>{p.tags?.[0] ?? ''}</span>
+              <span>{p.year}</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<script>
+  import { prepare, setPlaying, stillsOnly } from '../scripts/loop-video';
+
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-pworks] .pcard')].map((el) => ({
+    clip: el.querySelector<HTMLElement>('.pclip')!,
+    video: el.querySelector('video')!,
+    btn: el.querySelector<HTMLButtonElement>('.pplay')!,
+  }));
+  type Card = (typeof cards)[number];
+  let playing: Card | undefined;
+
+  function play(next: Card | undefined) {
+    playing = next;
+    for (const c of cards) {
+      const on = c === next;
+      if (on) prepare(c.video);
+      setPlaying(c.video, on);
+      c.clip.classList.toggle('on', on);
+      c.btn.setAttribute('aria-pressed', String(on));
+    }
+  }
+
+  // A clip that has scrolled off the screen stops, and so does one hidden by turning to a larger layout.
+  const away = new IntersectionObserver((entries) => {
+    for (const e of entries) if (!e.isIntersecting && playing?.clip === e.target) play(undefined);
+  });
+  for (const c of cards) {
+    c.btn.hidden = stillsOnly; // reduced-motion and data-saver visitors get the still
+    c.btn.addEventListener('click', () => play(c === playing ? undefined : c));
+    // the still stays up until the clip has a picture to show
+    c.video.addEventListener('playing', () => c.clip.classList.add('ready'));
+    away.observe(c.clip);
+  }
+  document.addEventListener('visibilitychange', () => playing && setPlaying(playing.video, !document.hidden));
+</script>
